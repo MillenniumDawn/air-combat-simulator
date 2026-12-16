@@ -1,43 +1,41 @@
-﻿namespace AirCombatUI
+﻿using System.Globalization;
+
+namespace AirCombatUI
 {
     internal static class Validator
     {
-        internal static double ValidateDouble(string text, string nameOfInput)
+        internal static int Count(TextBox field)
         {
-            if (string.IsNullOrWhiteSpace(text))
-            {
-                throw new InvalidOperationException($"Could not parse {nameOfInput}");
-            }
-
-            if (double.TryParse(text, out double value))
-            {
-                return value;
-            }
-
-            throw new InvalidOperationException($"Could not parse {nameOfInput}");
+            if (int.TryParse(field.Text, out var count) && count > 0) return count;
+            throw Invalid(field, "enter a positive whole number.");
         }
 
-        internal static int ValidateInt(string text, string nameOfInput)
+        internal static double Stat(TextBox field, bool allowZero = false)
         {
-            if (string.IsNullOrWhiteSpace(text))
-            {
-                throw new InvalidOperationException($"Could not parse {nameOfInput}");
-            }
-
-            if (int.TryParse(text, out int value))
-            {
-                return value;
-            }
-
-            throw new InvalidOperationException($"Could not parse {nameOfInput}");
+            var value = Number(field);
+            if (value > 0 || (allowZero && value == 0)) return value;
+            throw Invalid(field, allowZero ? "enter zero or more." : "enter a number greater than zero.");
         }
 
-        internal static void ValidateRange(double var, double min, double max, string nameOfInput)
+        internal static double Factor(TextBox field)
         {
-            if (var < min || var > max)
-            {
-                throw new ArgumentOutOfRangeException(nameOfInput);
-            }
+            var value = Number(field);
+            if (value is >= 0 and <= 1) return value;
+            throw Invalid(field, "enter a fraction from 0 to 1.");
+        }
+
+        private static double Number(TextBox field)
+        {
+            if (double.TryParse(field.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out var value)
+                && double.IsFinite(value)) return value;
+            throw Invalid(field, "enter a finite number.");
+        }
+
+        private static FormatException Invalid(TextBox field, string message)
+        {
+            field.Focus();
+            field.SelectAll();
+            return new FormatException($"{field.AccessibleName}: {message}");
         }
     }
 }

@@ -1,0 +1,128 @@
+#if WINDOWS
+using AirCombatSimulator.Data;
+using AirCombatUI;
+
+namespace AirCombatSimulator.Tests
+{
+    public class MainUIFormTests : IDisposable
+    {
+        private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory();
+
+        [Fact]
+        public async Task CompareWingsAndCorrectInvalidInput()
+        {
+            await RunForm(async (form, _) =>
+            {
+                var a = Find<Control>(form, "WingA");
+                var b = Find<Control>(form, "WingB");
+                var run = Find<Button>(form, "Run");
+                Assert.Same(run, form.AcceptButton);
+                Assert.Same(Find<TextBox>(a, "Name"), form.ActiveControl);
+                form.Size = form.MinimumSize;
+                Assert.True(a.Width > 0 && a.Right <= b.Left);
+                Assert.True(run.Width > 0 && run.Right <= run.Parent!.ClientSize.Width);
+                var damageA = Find<Label>(a, "Damage");
+                var damageB = Find<Label>(b, "Damage");
+                var status = Find<Label>(form, "Status");
+                var defense = Find<TextBox>(a, "Defense");
+                defense.Text = "0";
+                run.PerformClick();
+                Assert.Contains("Wing A Defense", status.Text);
+                Assert.True(defense.Focused);
+
+                defense.Text = "8";
+                Find<TextBox>(form, "Sorties").Text = "2";
+                var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                run.EnabledChanged += (_, _) => { if (run.Enabled) completed.TrySetResult(); };
+                run.PerformClick();
+                await completed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+                Assert.Equal(0.5, double.Parse(damageA.Text));
+                Assert.Equal(1, double.Parse(damageB.Text));
+                Find<TextBox>(b, "Radar").Text = "NaN";
+                run.PerformClick();
+                Assert.Contains("Wing B Radar", status.Text);
+                Assert.Equal("–", damageA.Text);
+                Assert.Equal("–", damageB.Text);
+            });
+        }
+
+        [Fact]
+        public async Task SavedDesignsAreSharedAndInvalidEditsDoNotOverwriteThem()
+        {
+            await RunForm((form, data) =>
+            {
+                var a = Find<Control>(form, "WingA");
+                var b = Find<Control>(form, "WingB");
+                var save = Find<Button>(form, "Save");
+                var nameA = Find<TextBox>(a, "Name");
+                var nameB = Find<TextBox>(b, "Name");
+                nameA.Text = "Example";
+                Find<TextBox>(a, "Speed").Text = "600";
+                save.PerformClick();
+                Assert.Equal(600, Assert.Single(data.GetPlanes()).Speed);
+
+                var countB = Find<TextBox>(b, "Planes");
+                countB.Text = "75";
+                Find<ComboBox>(b, "SavedDesigns").SelectedIndex = 1;
+                Assert.Equal("Example", nameB.Text);
+                Assert.Equal("600", Find<TextBox>(b, "Speed").Text);
+                Assert.Equal("75", countB.Text);
+                save.PerformClick();
+                Assert.Contains("different names", Find<Label>(form, "Status").Text);
+
+                nameB.Text = "Draft";
+                Find<TextBox>(b, "Speed").Text = "invalid";
+                Find<TextBox>(a, "Speed").Text = "800";
+                save.PerformClick();
+                Assert.Equal(600, Assert.Single(data.GetPlanes()).Speed);
+                Assert.Contains("Wing B Speed", Find<Label>(form, "Status").Text);
+
+                Find<Button>(form, "Delete").PerformClick();
+                Assert.Empty(nameA.Text);
+                Assert.Equal("Draft", nameB.Text);
+                Assert.Single(data.GetPlanes());
+                nameB.Clear();
+                save.PerformClick();
+                Assert.Empty(data.GetPlanes());
+                return Task.CompletedTask;
+            });
+        }
+
+        private static T Find<T>(Control parent, string name) where T : Control =>
+            Assert.IsAssignableFrom<T>(Assert.Single(parent.Controls.Find(name, true)));
+
+        private Task RunForm(Func<MainUIForm, DataService, Task> exercise)
+        {
+            var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    var data = new DataService(directory.FullName);
+                    using var form = new MainUIForm(data) { ShowInTaskbar = false, Opacity = 0 };
+                    form.Shown += async (_, _) =>
+                    {
+                        try { await exercise(form, data); }
+                        catch (Exception ex) { finished.TrySetException(ex); }
+                        finally { form.Close(); }
+                    };
+                    Application.Run(form);
+                    finished.TrySetResult();
+                }
+                catch (Exception ex) { finished.TrySetException(ex); }
+            }) { IsBackground = true };
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            return finished.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        }
+
+        public void Dispose()
+        {
+            File.Delete(Path.Combine(directory.FullName, "defines.txt"));
+            File.Delete(Path.Combine(directory.FullName, "planes.txt"));
+            directory.Delete();
+        }
+    }
+}
+#endif
