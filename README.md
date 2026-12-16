@@ -17,26 +17,28 @@ tests](CONTRIBUTING.md#build-and-test) on Linux and macOS too.
 
 ## Try a comparison
 
-1. Enter the same stats on both sides: `10` attack, `4` defense, `500` speed,
-   `100` agility and `100` planes. You can leave the names blank.
-2. Set both **Occupation factor** and **Radar factor** to `0` on each side.
-   These fields take fractions from `0` to `1`, not percentages.
-3. Set **Sorties count** to `1` and click **Start**. Both sides should take
-   the same damage.
+1. Press **Enter** or click **Run comparison**. The two wings start with the
+   same stats. With the built-in settings and one sortie, both show `0.5`
+   under **Damage taken**.
+2. Change a value in either wing. Both results clear until you run again.
+   **Occupation** and **Radar** take fractions from `0` to `1`, not percentages.
+3. Change **Sorties** and run again. The results show total damage taken by
+   each wing, not the number of planes lost. Each sortie starts with the same
+   plane counts.
 
-The results show damage taken by each wing, not the number of planes lost.
-Plane counts stay fixed between sorties, so doubling the number of sorties
-doubles both totals.
+Names are optional. Plane and sortie counts must be positive whole numbers.
+Defense, speed and agility must be positive. Attack can be zero.
 
 ## Saved planes and settings
 
 The app stores two JSON files next to the executable. With the command above,
 that's `AirCombatUI/bin/Debug/net10.0-windows/`.
 
-- `planes.txt` stores named plane designs. **Save** writes both named designs
-  and updates any matching names. Select a saved design from either dropdown.
-  **Delete** removes the named designs from the list. Click **Save** to keep
-  the deletion after you close the app.
+- `planes.txt` stores named plane designs. **Save designs** adds or updates
+  both designs. Use different names or leave one blank to save just the other.
+  Load a design from either dropdown without changing plane count or support.
+  **Delete designs** removes matching names from the list. Click **Save designs**
+  to keep deletions after you close the app.
 - `defines.txt` stores simulation settings. The app creates it on first launch
   and reads it on startup. It doesn't import settings from your mod folder or
   overwrite an existing file.

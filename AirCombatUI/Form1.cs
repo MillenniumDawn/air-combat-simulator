@@ -1,7 +1,8 @@
+using System.Diagnostics;
 using AirCombatSimulator.Data;
 using AirCombatSimulator.Models;
 using AirCombatSimulator.Services;
-using System.Diagnostics;
+using Newtonsoft.Json;
 
 namespace AirCombatUI
 {
@@ -9,235 +10,131 @@ namespace AirCombatUI
     {
         private readonly CombatService combatService;
         private readonly DataService dataService;
-        private readonly List<Plane> planes;
+        private List<Plane> planes;
+        private bool pendingRemoval;
 
-        public MainUIForm()
+        public MainUIForm() : this(new DataService())
         {
-            InitializeComponent();
-
-            dataService = new DataService();
-            planes = dataService.GetPlanes();
-
-            foreach (var plane in planes)
-            {
-                PlaneAComboBox.Items.Add(plane.Name);
-                PlaneBComboBox.Items.Add(plane.Name);
-            }
-
-            var defines = dataService.GetDefines();
-
-            combatService = new CombatService(defines);
         }
 
-        private void SimulateButton_Click(object sender, EventArgs e)
+        public MainUIForm(DataService dataService)
         {
-            var watch = new Stopwatch();
+            this.dataService = dataService;
+            planes = dataService.GetPlanes();
+            if (planes.Any(plane => plane == null || string.IsNullOrWhiteSpace(plane.Name)))
+            {
+                throw new InvalidDataException("Each design in planes.txt needs a name.");
+            }
+            combatService = new CombatService(dataService.GetDefines());
+            InitializeComponent();
+            RefreshDesigns();
+        }
 
+        private async void RunComparison(object? sender, EventArgs e)
+        {
             try
             {
-                var planeA = ValidateAndCreatePlaneA();
-                var wingA = ValidateAndCreateWingA(planeA);
+                var a = wingA.ReadWing();
+                var b = wingB.ReadWing();
+                var configuration = new CombatConfiguration(a.Occupation, a.Radar, b.Occupation, b.Radar);
+                int count = Validator.Count(sorties);
 
-                var planeB = ValidateAndCreatePlaneB();
-                var wingB = ValidateAndCreateWingB(planeB);
+                layout.Enabled = false;
+                SetStatus("Comparing wings…");
+                var start = Stopwatch.GetTimestamp();
+                var result = await Task.Run(() => combatService.SimulateTotals(a.Wing, b.Wing, configuration, count));
+                if (IsDisposed) return;
 
-                var config = ValidateAndCreateBattleConfig();
-
-                var sorties = Validator.ValidateInt(SortiesNumber.Text, "Sortie count");
-                Validator.ValidateRange(sorties, 1, int.MaxValue, "Sortie count");
-
-                watch.Start();
-
-                var result = combatService.Simulate(wingA, wingB, config, sorties);
-
-                watch.Stop();
-
-                double damageToA = result.Sum(x => x.DamageToA);
-                double damageToB = result.Sum(x => x.DamageToB);
-
-                ResultsLabel.Text = $"Damage to A planes: {damageToA}\nDamage to B planes: {damageToB}\nElapsed time: {watch.ElapsedMilliseconds} ms";
+                var elapsed = Stopwatch.GetElapsedTime(start);
+                wingA.ShowDamage(result.DamageToA);
+                wingB.ShowDamage(result.DamageToB);
+                SetStatus($"Total damage over {count:N0} {(count == 1 ? "sortie" : "sorties")}   /   {elapsed.TotalMilliseconds:N2} ms");
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is FormatException or ArgumentException or InvalidOperationException or OverflowException)
             {
-                MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                if (!IsDisposed) SetStatus(ex.Message, error: true);
             }
             finally
             {
-                if (watch.IsRunning)
-                {
-                    watch.Stop();
-                }
-
-                watch.Reset();
+                if (!IsDisposed) layout.Enabled = true;
             }
         }
 
-        #region Private Methods
-
-        private AirWing ValidateAndCreateWingB(Plane planeB)
+        private void ClearResults(object? sender, EventArgs e)
         {
-            var planeBCount = Validator.ValidateInt(PlaneCountBTextBox.Text, "Plane B count");
-            Validator.ValidateRange(planeBCount, 1, int.MaxValue, "Plane B count");
-            return new AirWing(planeB, planeBCount);
+            wingA.ShowDamage(null);
+            wingB.ShowDamage(null);
+            SetStatus("Press Enter to compare the two wings.");
         }
 
-        private AirWing ValidateAndCreateWingA(Plane planeA)
+        private void SetStatus(string message, bool error = false)
         {
-            var planeACount = Validator.ValidateInt(PlaneCountATextBox.Text, "Plane A count");
-            Validator.ValidateRange(planeACount, 1, int.MaxValue, "Plane A count");
-            return new AirWing(planeA, planeACount);
+            status.ForeColor = error ? Color.Firebrick : Navy;
+            status.Text = pendingRemoval ? $"{message}   /   Save designs to keep deletions." : message;
         }
 
-        private Plane ValidateAndCreatePlaneB()
+        private void RefreshDesigns()
         {
-            var planeBAttack = Validator.ValidateDouble(PlaneBAttack.Text, "Plane B attack");
-            var planeBDefense = Validator.ValidateDouble(PlaneBDefense.Text, "Plane B defense");
-            var planeBSpeed = Validator.ValidateDouble(PlaneBSpeed.Text, "Plane B speed");
-            var planeBAgility = Validator.ValidateDouble(PlaneBAgility.Text, "Plane B agility");
-
-            var planeB = new Plane(PlaneBNameTextBox.Text , planeBAttack, planeBDefense, planeBAgility, planeBSpeed);
-            return planeB;
+            wingA.SetDesigns(planes);
+            wingB.SetDesigns(planes);
         }
 
-        private CombatConfiguration ValidateAndCreateBattleConfig()
+        private void SaveDesigns(object? sender, EventArgs e)
         {
-            var wingBOccupation = Validator.ValidateDouble(OccupationBTextBox.Text, "Wing B occupation");
-            Validator.ValidateRange(wingBOccupation, 0, 1, "Wing B occupation");
-            var wingBRadar = Validator.ValidateDouble(RadarBTextBox.Text, "Wing B radar");
-            Validator.ValidateRange(wingBRadar, 0, 1, "Wing B radar");
-            var wingAOccupation = Validator.ValidateDouble(OccupationATextBox.Text, "Wing A occupation");
-            Validator.ValidateRange(wingAOccupation, 0, 1, "Wing A occupation");
-            var wingARadar = Validator.ValidateDouble(RadarATextBox.Text, "Wing A radar");
-            Validator.ValidateRange(wingARadar, 0, 1, "Wing A radar");
-
-            return new CombatConfiguration(wingAOccupation, wingARadar, wingBOccupation, wingBRadar);
-        }
-
-        private Plane ValidateAndCreatePlaneA()
-        {
-            var planeAAttack = Validator.ValidateDouble(PlaneAAttack.Text, "Plane A attack");
-            var planeADefense = Validator.ValidateDouble(PlaneADefense.Text, "Plane A defense");
-            var planeASpeed = Validator.ValidateDouble(PlaneASpeed.Text, "Plane A speed");
-            var planeAAgility = Validator.ValidateDouble(PlaneAAgility.Text, "Plane A agility");
-
-            var planeA = new Plane(PlaneANameTextBox.Text, planeAAttack, planeADefense, planeAAgility, planeASpeed);
-            return planeA;
-        }
-
-        #endregion
-
-        private void aboutToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            MessageBox.Show($"Hoi4 air combat simulator\nVersion {Program.Version}\nMade by crocomoth, 2023", "About",
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
-        }
-
-        private void label17_Click(object sender, EventArgs e)
-        {
-        }
-
-        private void PlaneAComboBox_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            var plane = planes.FirstOrDefault(x => x.Name.Equals(PlaneAComboBox.Text));
-            if (plane is not null)
+            try
             {
-                PlaneANameTextBox.Text = plane.Name;
-                PlaneAAttack.Text = plane.Attack.ToString();
-                PlaneADefense.Text = plane.Defense.ToString();
-                PlaneASpeed.Text = plane.Speed.ToString();
-                PlaneAAgility.Text = plane.Agility.ToString();
+                var updated = new List<Plane>(planes);
+                var named = 0;
+                foreach (var editor in new[] { wingA, wingB })
+                {
+                    if (string.IsNullOrWhiteSpace(editor.DesignName)) continue;
+                    var plane = editor.ReadPlane();
+                    int index = updated.FindIndex(saved => saved.Name == plane.Name);
+                    if (index < 0) updated.Add(plane);
+                    else updated[index] = plane;
+                    named++;
+                }
+
+                if (named == 2 && wingA.DesignName == wingB.DesignName)
+                {
+                    SetStatus("Use different names or leave one name blank to save only one design.", error: true);
+                    return;
+                }
+                if (named == 0 && !pendingRemoval)
+                {
+                    SetStatus("Enter a name for at least one design before saving.", error: true);
+                    return;
+                }
+
+                dataService.SavePlanes(updated);
+                planes = updated;
+                pendingRemoval = false;
+                RefreshDesigns();
+                SetStatus("Designs saved. Load them from either wing.");
+            }
+            catch (Exception ex) when (ex is FormatException or IOException or UnauthorizedAccessException or JsonException)
+            {
+                SetStatus($"Could not save designs. {ex.Message}", error: true);
             }
         }
 
-        private void PlaneBComboBox_SelectedIndexChanged(object sender, EventArgs e)
+        private void DeleteDesigns(object? sender, EventArgs e)
         {
-            var plane = planes.FirstOrDefault(x => x.Name.Equals(PlaneBComboBox.Text));
-            if (plane is not null)
+            string a = wingA.DesignName, b = wingB.DesignName;
+            bool removeA = planes.Exists(plane => plane.Name == a);
+            bool removeB = planes.Exists(plane => plane.Name == b);
+            if (!removeA && !removeB)
             {
-                PlaneBNameTextBox.Text = plane.Name;
-                PlaneBAttack.Text = plane.Attack.ToString();
-                PlaneBDefense.Text = plane.Defense.ToString();
-                PlaneBSpeed.Text = plane.Speed.ToString();
-                PlaneBAgility.Text = plane.Agility.ToString();
-            }
-        }
-
-        private void SaveButton_Click(object sender, EventArgs e)
-        {
-            if (!string.IsNullOrWhiteSpace(PlaneANameTextBox.Text))
-            {
-                var existing = planes.FirstOrDefault(x => x.Name.Equals(PlaneANameTextBox.Text));
-                var plane = ValidateAndCreatePlaneA();
-                if (existing is not null)
-                {
-                    existing.Attack = plane.Attack;
-                    existing.Defense = plane.Defense;
-                    existing.Speed = plane.Speed;
-                    existing.Agility = plane.Agility;
-                }
-                else
-                {
-                    planes.Add(plane);
-                    PlaneAComboBox.Items.Add(plane.Name);
-                    PlaneBComboBox.Items.Add(plane.Name);
-                }
+                SetStatus("Enter or load a saved design name to remove it.", error: true);
+                return;
             }
 
-            if (!string.IsNullOrWhiteSpace(PlaneBNameTextBox.Text))
-            {
-                var existing = planes.FirstOrDefault(x => x.Name.Equals(PlaneBNameTextBox.Text));
-                var plane = ValidateAndCreatePlaneB();
-                if (existing is not null)
-                {
-                    existing.Attack = plane.Attack;
-                    existing.Defense = plane.Defense;
-                    existing.Speed = plane.Speed;
-                    existing.Agility = plane.Agility;
-                }
-                else
-                {
-                    planes.Add(plane);
-                    PlaneAComboBox.Items.Add(plane.Name);
-                    PlaneBComboBox.Items.Add(plane.Name);
-                }
-            }
-
-            dataService.SavePlanes(planes);
-        }
-
-        private void DeleteButton_Click(object sender, EventArgs e)
-        {
-            if (!string.IsNullOrWhiteSpace(PlaneANameTextBox.Text))
-            {
-                var existing = planes.FirstOrDefault(x => x.Name.Equals(PlaneANameTextBox.Text));
-                if (existing is not null)
-                {
-                    planes.Remove(existing);
-                    PlaneAComboBox.Items.Remove(existing.Name);
-                    PlaneBComboBox.Items.Remove(existing.Name);
-                    PlaneANameTextBox.Text = string.Empty;
-                    PlaneAAttack.Text = string.Empty;
-                    PlaneADefense.Text = string.Empty;
-                    PlaneASpeed.Text = string.Empty;
-                    PlaneAAgility.Text = string.Empty;
-                }
-            }
-
-            if (!string.IsNullOrWhiteSpace(PlaneBNameTextBox.Text))
-            {
-                var existing = planes.FirstOrDefault(x => x.Name.Equals(PlaneBNameTextBox.Text));
-                if (existing is not null)
-                {
-                    planes.Remove(existing);
-                    PlaneAComboBox.Items.Remove(existing.Name);
-                    PlaneBComboBox.Items.Remove(existing.Name);
-                    PlaneBNameTextBox.Text = string.Empty;
-                    PlaneBAttack.Text = string.Empty;
-                    PlaneBDefense.Text = string.Empty;
-                    PlaneBSpeed.Text = string.Empty;
-                    PlaneBAgility.Text = string.Empty;
-                }
-            }
+            var removed = planes.RemoveAll(plane => plane.Name == a || plane.Name == b);
+            pendingRemoval = true;
+            if (removeA) wingA.ClearName();
+            if (removeB) wingB.ClearName();
+            RefreshDesigns();
+            SetStatus($"Removed {removed} {(removed == 1 ? "design" : "designs")} from the list.");
         }
     }
 }

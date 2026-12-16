@@ -13,13 +13,14 @@ dotnet build AirCombatSimulator.sln -c Release
 dotnet test AirCombatSimulator.sln -c Release --no-build
 ```
 
-These are the [CI commands](.github/workflows/build.yml). The build restores
-NuGet packages and compiles all three projects. Running `dotnet test` alone
-won't compile the Windows Forms app because the tests only reference the library.
+[CI](.github/workflows/build.yml) runs these commands on Linux and Windows.
+The build restores NuGet packages and compiles all three projects. Linux and
+macOS cross-compile the UI and run the library tests. Windows also runs the
+form tests with an invisible window and temporary data files.
 
-Linux and macOS can cross-compile the UI. For UI changes, [run the app on
-Windows](README.md#run-on-windows) and check the affected controls. If you
-couldn't run it, say so in the pull request.
+For layout changes, [run the app on Windows](README.md#run-on-windows) and
+check the affected controls at different window sizes. If you couldn't run
+it, say so in the pull request.
 
 ## Where to make changes
 
@@ -30,8 +31,10 @@ couldn't run it, say so in the pull request.
   Keep existing `defines.txt` and `planes.txt` files readable. When changing
   defaults, update `DataServiceTests.cs` and link to the exact revision of
   [Millennium Dawn's air defines][defines] you used.
-- `AirCombatUI/Form1.cs` handles the form. Keep calculations in the library
-  so they can be tested without Windows.
+- `AirCombatUI/Form1.cs` handles actions, `Form1.Layout.cs` lays out the form
+  and `WingEditor.cs` defines both editors. Keep calculations in the library.
+  `Simulate` returns independent rows. `SimulateTotals` must match their sums,
+  including rounding for fractional damage.
 
 ## Open a pull request
 

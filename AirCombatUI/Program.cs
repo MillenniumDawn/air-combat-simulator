@@ -10,10 +10,20 @@ namespace AirCombatUI
         [STAThread]
         static void Main()
         {
-            // To customize application configuration such as set high DPI settings or default font,
-            // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
-            Application.Run(new MainUIForm());
+            MainUIForm form;
+            try
+            {
+                form = new MainUIForm();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException
+                or InvalidOperationException or Newtonsoft.Json.JsonException)
+            {
+                MessageBox.Show($"Check planes.txt and defines.txt in {AppContext.BaseDirectory}\n\n{ex.Message}",
+                    "Could not open simulator data", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+            Application.Run(form);
         }
     }
 }
