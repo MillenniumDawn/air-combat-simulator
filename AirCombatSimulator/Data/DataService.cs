@@ -10,9 +10,13 @@ namespace AirCombatSimulator.Data
 
         private readonly string appPath;
 
-        public DataService()
+        public DataService() : this(AppContext.BaseDirectory)
         {
-            appPath = AppDomain.CurrentDomain.BaseDirectory;
+        }
+
+        public DataService(string appPath)
+        {
+            this.appPath = appPath;
         }
 
         public Defines GetDefines()
@@ -29,17 +33,17 @@ namespace AirCombatSimulator.Data
                 var defines = new Defines
                 {
                     AirWingMaxSpeed = 4000,
-                    BiggestAgilityFactorDiff = 5,
+                    BiggestAgilityFactorDiff = 6,
                     AirWingMaxStatsAgility = 999,
                     DefaultCarrierFactor = 0.1,
                     CombatDamageStatMultiplier = 0.2,
-                    AgilityDamageReduction = 0.8,
-                    BetterSpeedDamageIncrease = 0.6,
+                    AgilityDamageReduction = 0.70,
+                    BetterSpeedDamageIncrease = 0.45,
                     BaseDamageMultuplier = 0.01,
                     DetectChanceFromOccupation = 0.05,
                     DetectChanceFromRadars = 0.85,
                     DetectChanceFromAircrafts = 0.975,
-                    DetectChanceFromAircraftsEffectiveCount = 3000,
+                    DetectChanceFromAircraftsEffectiveCount = 100,
                     SpeedFactorDiff = 2.5,
                     SpeedDamageBonusFactor = 0.025
                 };

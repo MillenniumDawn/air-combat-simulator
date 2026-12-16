@@ -7,6 +7,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AirCombatSimulator", "AirCo
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AirCombatUI", "AirCombatUI\AirCombatUI.csproj", "{47107288-17A1-400D-8F2C-FD9F46CCF8BC}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AirCombatSimulator.Tests", "AirCombatSimulator.Tests\AirCombatSimulator.Tests.csproj", "{1A76CE88-49AA-434C-987D-3DD882D2B107}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -21,6 +23,10 @@ Global
 		{47107288-17A1-400D-8F2C-FD9F46CCF8BC}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{47107288-17A1-400D-8F2C-FD9F46CCF8BC}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{47107288-17A1-400D-8F2C-FD9F46CCF8BC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1A76CE88-49AA-434C-987D-3DD882D2B107}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1A76CE88-49AA-434C-987D-3DD882D2B107}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1A76CE88-49AA-434C-987D-3DD882D2B107}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1A76CE88-49AA-434C-987D-3DD882D2B107}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

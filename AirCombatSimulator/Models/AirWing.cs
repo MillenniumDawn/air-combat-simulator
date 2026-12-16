@@ -2,7 +2,7 @@
 {
     public class AirWing
     {
-        public AirWing()
+        public AirWing() : this(new Plane(), 0)
         {
         }
 
