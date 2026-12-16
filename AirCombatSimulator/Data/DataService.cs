@@ -10,9 +10,13 @@ namespace AirCombatSimulator.Data
 
         private readonly string appPath;
 
-        public DataService()
+        public DataService() : this(AppContext.BaseDirectory)
         {
-            appPath = AppDomain.CurrentDomain.BaseDirectory;
+        }
+
+        public DataService(string appPath)
+        {
+            this.appPath = appPath;
         }
 
         public Defines GetDefines()
