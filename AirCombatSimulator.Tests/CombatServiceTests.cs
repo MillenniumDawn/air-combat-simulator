@@ -41,22 +41,62 @@ namespace AirCombatSimulator.Tests
         }
 
         [Fact]
-        public void LowDetectionCapsAttackersAtThreeTimesDetectedTargets()
+        public void UnequalWingsUseTheirOwnAttackAndTheOtherWingsDefense()
         {
-            // 10 planes detect 10% of 10 enemies = 1, so at most 3 attack: 3 * 10 * 0.1 * 2 / 4.
-            var result = SingleSortie(Wing(10), Wing(10));
+            var a = new AirWing(new Plane("A", attack: 12, defense: 8, agility: 100, speed: 500), 10);
+            var b = new AirWing(new Plane("B", attack: 20, defense: 4, agility: 100, speed: 500), 100);
 
-            Assert.Equal(1.5, result.DamageToA, 9);
-            Assert.Equal(1.5, result.DamageToB, 9);
+            var result = SingleSortie(a, b);
+
+            // Only 30 of B's 100 contribute, while all 10 of A's do.
+            Assert.Equal(15, result.DamageToA, 9);
+            Assert.Equal(6, result.DamageToB, 9);
+        }
+
+        [Theory]
+        [InlineData(5, 0)]
+        [InlineData(10, 1.5)]
+        [InlineData(15, 3)]
+        [InlineData(25, 3)]
+        public void LowDetectionCapsAttackersAtThreeTimesDetectedTargets(int countB, double expectedDamage)
+        {
+            // Both sides round countB / 10 to even before the 3x cap. Each attacker deals 0.5.
+            var result = SingleSortie(Wing(10), Wing(countB));
+
+            Assert.Equal(expectedDamage, result.DamageToA, 9);
+            Assert.Equal(expectedDamage, result.DamageToB, 9);
+        }
+
+        [Theory]
+        [InlineData(1, 0, 1.5, 5)]
+        [InlineData(0, 1, 5, 1.5)]
+        public void RadarRaisesDetectionOnlyForItsSide(double radarA, double radarB, double damageToA, double damageToB)
+        {
+            var result = SingleSortie(Wing(10), Wing(10), new CombatConfiguration(0, radarA, 0, radarB));
+
+            Assert.Equal(damageToA, result.DamageToA, 9);
+            Assert.Equal(damageToB, result.DamageToB, 9);
         }
 
         [Fact]
-        public void RadarRaisesDetectionOnlyForItsSide()
+        public void OccupationAndRadarUseSeparateWeightsOnEachSide()
         {
-            var result = SingleSortie(Wing(10), Wing(10), new CombatConfiguration(0, 1, 0, 0));
+            var defines = TestDefines();
+            defines.DetectChanceFromOccupation = 0.2;
+            defines.DetectChanceFromRadars = 0.1;
+            var configuration = new CombatConfiguration
+            {
+                DetectChanceFromLandA = 1,
+                RadarCoverageA = 1,
+                DetectChanceFromLandB = 0.25
+            };
 
-            Assert.Equal(5, result.DamageToB, 9);
-            Assert.Equal(1.5, result.DamageToA, 9);
+            var results = new CombatService(defines).Simulate(Wing(20), Wing(10), configuration, sorties: 1);
+            var result = Assert.Single(results);
+
+            // A: (0.2 + 0.2 + 0.1) * 10 = 5. B: (0.1 + 0.05) * 20 = 3.
+            Assert.Equal(4.5, result.DamageToA, 9);
+            Assert.Equal(7.5, result.DamageToB, 9);
         }
 
         [Fact]
@@ -78,23 +118,32 @@ namespace AirCombatSimulator.Tests
             Assert.Equal(0, result.DamageToB, 9);
         }
 
-        [Fact]
-        public void HigherSpeedAddsRelativeAndAbsoluteBonus()
+        [Theory]
+        [InlineData(600, 65.5)]
+        [InlineData(800, 79)]
+        [InlineData(900, 79.5)]
+        public void HigherSpeedAddsRelativeAndAbsoluteBonus(double speedA, double damageToB)
         {
-            // Relative 100 * 0.5 * 200 / 400 = 25, absolute 100 * 0.1 * 600 / 1000 = 6.
-            var result = SingleSortie(Wing(100, speed: 600), Wing(100, speed: 400));
+            // At 800 the relative bonus stops at 50, but the absolute bonus keeps growing.
+            var result = SingleSortie(Wing(100, speed: speedA), Wing(100, speed: 400));
 
-            Assert.Equal(65.5, result.DamageToB, 9);
+            Assert.Equal(damageToB, result.DamageToB, 9);
             Assert.Equal(50, result.DamageToA, 9);
         }
 
-        [Fact]
-        public void SimulateReturnsOneResultPerSortie()
+        [Theory]
+        [InlineData(0)]
+        [InlineData(7)]
+        public void SimulateReturnsOneResultPerSortie(int sorties)
         {
-            var results = new CombatService(TestDefines()).Simulate(Wing(100), Wing(100), NoSupport, sorties: 7);
+            var results = new CombatService(TestDefines()).Simulate(Wing(100), Wing(100), NoSupport, sorties);
 
-            Assert.Equal(7, results.Count);
-            Assert.All(results, r => Assert.Equal(50, r.DamageToB, 9));
+            Assert.Equal(sorties, results.Count);
+            Assert.All(results, result =>
+            {
+                Assert.Equal(50, result.DamageToA, 9);
+                Assert.Equal(50, result.DamageToB, 9);
+            });
         }
     }
 }
