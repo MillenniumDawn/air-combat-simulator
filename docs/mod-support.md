@@ -97,14 +97,14 @@ own install, since patches change them.
 ### Built-in defaults and Millennium Dawn
 
 The built-in defaults match the [Millennium Dawn revision][md-defines] linked
-in CONTRIBUTING, with two exceptions:
+in CONTRIBUTING. Millennium Dawn doesn't override `BIGGEST_SPEED_FACTOR_DIFF`
+or `TOP_SPEED_DAMAGE_BONUS_FACTOR`, so `SpeedFactorDiff` and
+`SpeedDamageBonusFactor` use the vanilla values from game version 1.20.2.1.
 
-- `CombatDamageStatMultiplier` is `0.2`. Millennium Dawn sets
-  `COMBAT_DAMAGE_STATS_MULTILPIER = 0.3`.
-- `SpeedFactorDiff` is `2.5`. Millennium Dawn doesn't override
-  `BIGGEST_SPEED_FACTOR_DIFF`, so the game uses the vanilla value.
-
-Change these in your own `defines.txt` if you want to match the mod exactly.
+Before 0.2.1, `CombatDamageStatMultiplier` defaulted to `0.2` and
+`SpeedFactorDiff` to `2.5`. The app never overwrites `defines.txt`, so an
+older file keeps those values. Rename it and restart the app to get the
+current defaults.
 
 ## Enter plane stats
 

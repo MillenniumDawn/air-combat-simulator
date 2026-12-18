@@ -35,7 +35,7 @@ tests](CONTRIBUTING.md#build-and-test) on Linux and macOS too.
 ## Try a comparison
 
 1. Press **Enter** or click **Run comparison**. The two wings start with the
-   same stats. With the built-in settings and one sortie, both show `0.5`
+   same stats. With the built-in settings and one sortie, both show `0.75`
    under **Damage taken**.
 2. Change a value in either wing. Both results clear until you run again.
    **Occupation** and **Radar** take fractions from `0` to `1`, not percentages.
