@@ -10,6 +10,7 @@ obj/
 *.cache
 
 ## Build results ##
+publish/
 [Dd]ebug/
 [Rr]elease/
 x64/

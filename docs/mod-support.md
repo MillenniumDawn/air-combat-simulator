@@ -1,0 +1,142 @@
+# Use with other mods
+
+The simulator isn't tied to Millennium Dawn. It follows the Hearts of Iron IV
+air combat rules, and every number you can tune lives in `defines.txt`. To
+model vanilla or another mod, copy that mod's air defines into `defines.txt`
+and enter plane stats from that mod.
+
+## Keep one folder per mod
+
+The app reads `defines.txt` and `planes.txt` from its own folder. Extract a
+separate copy of the [release](../README.md#download) for each mod, such as
+`AirCombat-Vanilla` and `AirCombat-MD`. Each folder keeps its own settings and
+designs.
+
+Start the app once in a new folder so it writes the default `defines.txt`.
+Close it, edit the file, then start it again. The app reads the file only on
+startup.
+
+## Find a mod's air defines
+
+The game loads vanilla `common/defines/00_defines.lua` first. Vanilla lists
+the air values inside an `NAir = { ... }` block. Mods override single values
+in their own `common/defines/*.lua` files with lines like this:
+
+```lua
+NDefines.NAir.DETECT_CHANCE_FROM_RADARS = 0.85
+```
+
+For each define in the table below, use the mod's override if it has one.
+Otherwise use the vanilla value. To list a mod's overrides on Windows, run
+this in PowerShell from the mod folder:
+
+```powershell
+Select-String -Path common\defines\*.lua -Pattern 'NDefines\.NAir\.'
+```
+
+On Linux or macOS:
+
+```sh
+grep -n 'NDefines\.NAir\.' common/defines/*.lua
+```
+
+## Match `defines.txt` to the game
+
+`defines.txt` is JSON. Use `.` for decimals. Keep every key: a missing key
+counts as `0`.
+
+| `defines.txt` key | Game define in `NAir` | Notes |
+| --- | --- | --- |
+| `AirWingMaxSpeed` | `AIR_WING_MAX_STATS_SPEED` | Divides the top speed bonus. Must be positive. |
+| `CombatDamageStatMultiplier` | `COMBAT_DAMAGE_STATS_MULTILPIER` | The game spells it this way. |
+| `BiggestAgilityFactorDiff` | `BIGGEST_AGILITY_FACTOR_DIFF` | Caps the agility penalty. |
+| `AgilityDamageReduction` | `COMBAT_BETTER_AGILITY_DAMAGE_REDUCTION` | |
+| `SpeedFactorDiff` | `BIGGEST_SPEED_FACTOR_DIFF` | Caps the relative speed bonus. |
+| `BetterSpeedDamageIncrease` | `COMBAT_BETTER_SPEED_DAMAGE_INCREASE` | |
+| `SpeedDamageBonusFactor` | `TOP_SPEED_DAMAGE_BONUS_FACTOR` | |
+| `DetectChanceFromOccupation` | `DETECT_CHANCE_FROM_OCCUPATION` | |
+| `DetectChanceFromRadars` | `DETECT_CHANCE_FROM_RADARS` | |
+| `DetectChanceFromAircrafts` | `DETECT_CHANCE_FROM_AIRCRAFTS` | |
+| `DetectChanceFromAircraftsEffectiveCount` | `DETECT_CHANCE_FROM_AIRCRAFTS_EFFECTIVE_COUNT` | Must be a positive whole number. |
+| `BaseDamageMultuplier` | None | Scales all damage before dividing by the target's defense. Keep `0.01` unless you calibrate against in-game losses. |
+| `AirWingMaxStatsAgility` | `AIR_WING_MAX_STATS_AGILITY` | Saved, but not used yet. |
+| `DefaultCarrierFactor` | None | Saved, but not used yet. |
+
+The simulator doesn't read these, so changing them in a mod won't change
+results here:
+
+- `COMBAT_MULTIPLANE_CAP`. Each side can use up to 3 attackers per detected
+  enemy plane, the vanilla value.
+- `COMBAT_DAMAGE_SCALE` and the night, weather, carrier and detection
+  efficiency defines.
+
+### Example: vanilla
+
+These values come from `00_defines.lua` in game version 1.20.2.1. Check your
+own install, since patches change them.
+
+```json
+{
+  "AirWingMaxSpeed": 800,
+  "AirWingMaxStatsAgility": 100,
+  "CombatDamageStatMultiplier": 0.2,
+  "DefaultCarrierFactor": 0.1,
+  "BiggestAgilityFactorDiff": 4.0,
+  "BaseDamageMultuplier": 0.01,
+  "DetectChanceFromOccupation": 0.1,
+  "DetectChanceFromRadars": 0.5,
+  "DetectChanceFromAircrafts": 0.8,
+  "DetectChanceFromAircraftsEffectiveCount": 3000,
+  "AgilityDamageReduction": 0.45,
+  "BetterSpeedDamageIncrease": 0.65,
+  "SpeedFactorDiff": 3.5,
+  "SpeedDamageBonusFactor": 0.025
+}
+```
+
+### Built-in defaults and Millennium Dawn
+
+The built-in defaults match the [Millennium Dawn revision][md-defines] linked
+in CONTRIBUTING, with two exceptions:
+
+- `CombatDamageStatMultiplier` is `0.2`. Millennium Dawn sets
+  `COMBAT_DAMAGE_STATS_MULTILPIER = 0.3`.
+- `SpeedFactorDiff` is `2.5`. Millennium Dawn doesn't override
+  `BIGGEST_SPEED_FACTOR_DIFF`, so the game uses the vanilla value.
+
+Change these in your own `defines.txt` if you want to match the mod exactly.
+
+## Enter plane stats
+
+Use the final stats the game shows for a design, after modules and upgrades.
+Don't copy the base values from the airframe files in
+`common/units/equipment/`, since modules and upgrades change them.
+
+| App field | In game | Equipment stat |
+| --- | --- | --- |
+| Attack | Air attack | `air_attack` |
+| Defense | Air defense | `air_defence` |
+| Agility | Agility | `air_agility` |
+| Speed | Maximum speed | `maximum_speed` |
+
+The simulator doesn't apply doctrines, aces or other combat modifiers. If one
+matters, add its effect to the stats yourself.
+
+**Occupation** is the share of the air region you control, and **Radar** is
+its radar coverage. Both take fractions from `0` to `1`.
+
+## Share a preset
+
+A preset is a folder with `defines.txt` and `planes.txt`. To share one for
+your mod, send both files. Players copy them next to `AirCombatUI.exe` before
+starting the app.
+
+`planes.txt` is a JSON list. Each design needs a name:
+
+```json
+[
+  { "Name": "Example fighter", "Attack": 10, "Defense": 4, "Agility": 100, "Speed": 500 }
+]
+```
+
+[md-defines]: https://github.com/MillenniumDawn/Millennium-Dawn/blob/ce5ba1e2c6eae9bfe7b5e50f79cf5399ac2f7cd3/common/defines/MD_defines.lua#L465-L488

@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AirCombatSimulator/AirCombatSimulator.csproj" />
+    <Project Path="src/AirCombatUI/AirCombatUI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AirCombatSimulator.Tests/AirCombatSimulator.Tests.csproj" />
+  </Folder>
+</Solution>
