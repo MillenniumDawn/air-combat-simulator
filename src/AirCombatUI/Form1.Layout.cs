@@ -75,7 +75,7 @@ namespace AirCombatUI
             }, 0, 1);
             var about = CreateButton("About", "&About", Navy);
             about.Click += (_, _) => MessageBox.Show(this,
-                $"Hearts of Iron IV air combat simulator\nVersion {Program.Version}\nMade by crocomoth, 2023",
+                $"Hearts of Iron IV air combat simulator\nVersion {Application.ProductVersion}\nMade by crocomoth, 2023",
                 "About", MessageBoxButtons.OK, MessageBoxIcon.Information);
             header.Controls.Add(about, 1, 0);
             header.SetRowSpan(about, 2);

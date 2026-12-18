@@ -3,13 +3,30 @@
 Compare two air wings using Hearts of Iron IV stats and defaults based on
 Millennium Dawn. You don't need to install the game or the mod.
 
-## Run on Windows
+## Download
+
+Get the latest build from
+[Releases](https://github.com/MillenniumDawn/air-combat-simulator/releases/latest).
+Pick `win-x64` for most PCs or `win-arm64` for Windows on Arm. Extract the zip
+into its own folder and run `AirCombatUI.exe`. You don't need to install .NET.
+To upgrade, extract the new zip into the same folder. It only contains the
+exe, so your saved designs and settings stay.
+
+The app is not signed, so Windows SmartScreen may warn you the first time.
+To check the download, compare its hash with `SHA256SUMS.txt` from the same
+release:
+
+```powershell
+Get-FileHash AirCombatSimulator-*-win-x64.zip
+```
+
+## Run from source
 
 Install the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
 From the repository root, run:
 
 ```sh
-dotnet run --project AirCombatUI/AirCombatUI.csproj
+dotnet run --project src/AirCombatUI/AirCombatUI.csproj
 ```
 
 The Windows Forms app requires Windows. You can [build the solution and run the
@@ -31,8 +48,10 @@ Defense, speed and agility must be positive. Attack can be zero.
 
 ## Saved planes and settings
 
-The app stores two JSON files next to the executable. With the command above,
-that's `AirCombatUI/bin/Debug/net10.0-windows/`.
+The app stores two JSON files next to the executable. For a release, that's
+the folder you extracted. With `dotnet run`, it's
+`src/AirCombatUI/bin/Debug/net10.0-windows/`. Builds before 0.2.0 used
+`AirCombatUI/bin/Debug/net10.0-windows/`, so copy your files from there once.
 
 - `planes.txt` stores named plane designs. **Save designs** adds or updates
   both designs. Use different names or leave one blank to save just the other.
@@ -44,5 +63,12 @@ that's `AirCombatUI/bin/Debug/net10.0-windows/`.
   overwrite an existing file.
 
 Back up these files before clearing the build directory or switching versions.
-To keep your designs, copy `planes.txt` to the new output directory. To try
-new defaults, close the app, rename your old `defines.txt` and restart.
+To keep your designs, copy `planes.txt` to the new folder. To try new
+defaults, close the app, rename your old `defines.txt` and restart.
+
+## More
+
+- [Use it with other mods](docs/mod-support.md): match `defines.txt` to vanilla
+  or any mod, and read plane stats from the game.
+- [Release a new version](docs/releasing.md).
+- [Contribute](CONTRIBUTING.md).
