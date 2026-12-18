@@ -32,7 +32,7 @@ namespace AirCombatSimulator.Data
                 BiggestAgilityFactorDiff = 6,
                 AirWingMaxStatsAgility = 999,
                 DefaultCarrierFactor = 0.1,
-                CombatDamageStatMultiplier = 0.2,
+                CombatDamageStatMultiplier = 0.3,
                 AgilityDamageReduction = 0.70,
                 BetterSpeedDamageIncrease = 0.45,
                 BaseDamageMultuplier = 0.01,
@@ -40,7 +40,7 @@ namespace AirCombatSimulator.Data
                 DetectChanceFromRadars = 0.85,
                 DetectChanceFromAircrafts = 0.975,
                 DetectChanceFromAircraftsEffectiveCount = 100,
-                SpeedFactorDiff = 2.5,
+                SpeedFactorDiff = 3.5,
                 SpeedDamageBonusFactor = 0.025
             };
 

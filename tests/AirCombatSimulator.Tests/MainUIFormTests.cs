@@ -37,8 +37,9 @@ namespace AirCombatSimulator.Tests
                 run.PerformClick();
                 await completed.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
-                Assert.Equal(0.5, double.Parse(damageA.Text));
-                Assert.Equal(1, double.Parse(damageB.Text));
+                // Each sortie: 100 planes * 10 attack * 0.3 * 0.01 = 3, divided by 8 and 4 defense.
+                Assert.Equal(0.75, double.Parse(damageA.Text));
+                Assert.Equal(1.5, double.Parse(damageB.Text));
                 Find<TextBox>(b, "Radar").Text = "NaN";
                 run.PerformClick();
                 Assert.Contains("Wing B Radar", status.Text);

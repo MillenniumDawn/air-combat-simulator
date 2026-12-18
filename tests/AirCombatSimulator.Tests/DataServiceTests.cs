@@ -17,6 +17,8 @@ namespace AirCombatSimulator.Tests
         {
             var defines = OpenService().GetDefines();
 
+            Assert.Equal(0.3, defines.CombatDamageStatMultiplier);
+            Assert.Equal(3.5, defines.SpeedFactorDiff);
             Assert.Equal(6, defines.BiggestAgilityFactorDiff);
             Assert.Equal(0.70, defines.AgilityDamageReduction);
             Assert.Equal(0.45, defines.BetterSpeedDamageIncrease);
