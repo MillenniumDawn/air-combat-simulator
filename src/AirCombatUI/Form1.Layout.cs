@@ -96,8 +96,10 @@ namespace AirCombatUI
             actions.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             var save = CreateButton("Save", "&Save designs", Color.White);
             var delete = CreateButton("Delete", "&Delete designs", Color.White);
+            var import = CreateButton("Import", "&Import from mod…", Color.White);
             save.Click += SaveDesigns;
             delete.Click += DeleteDesigns;
+            import.Click += ChooseModToImport;
             actions.Controls.Add(new Label { Text = "Sorties", AutoSize = true, Anchor = AnchorStyles.Left }, 3, 0);
             sorties.Anchor = AnchorStyles.Left;
             sorties.Margin = new Padding(3, 3, 12, 3);
@@ -105,6 +107,7 @@ namespace AirCombatUI
             actions.Controls.Add(run, 5, 0);
             actions.Controls.Add(save, 0, 0);
             actions.Controls.Add(delete, 1, 0);
+            actions.Controls.Add(import, 2, 0);
             return actions;
         }
 

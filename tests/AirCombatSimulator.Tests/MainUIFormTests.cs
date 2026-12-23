@@ -90,6 +90,46 @@ namespace AirCombatSimulator.Tests
             });
         }
 
+        [Fact]
+        public async Task ImportAddsModPlanesWithoutOverwritingSavedDesigns()
+        {
+            var mod = Directory.CreateTempSubdirectory();
+            try
+            {
+                var equipment = Path.Combine(mod.FullName, "common", "units", "equipment");
+                Directory.CreateDirectory(equipment);
+                File.WriteAllText(Path.Combine(equipment, "planes.txt"), """
+                    equipments = {
+                        jet = { interface_category = interface_category_air maximum_speed = 900 air_agility = 40 air_attack = 20 air_defence = 50 }
+                        Example = { interface_category = interface_category_air maximum_speed = 1 air_agility = 1 air_attack = 1 air_defence = 1 }
+                    }
+                    """);
+                await RunForm((form, data) =>
+                {
+                    var a = Find<Control>(form, "WingA");
+                    Find<TextBox>(a, "Name").Text = "Example";
+                    Find<TextBox>(a, "Speed").Text = "600";
+                    Find<Button>(form, "Save").PerformClick();
+
+                    form.ImportPlanes(mod.FullName);
+
+                    var saved = data.GetPlanes();
+                    Assert.Equal(["Example", "jet"], saved.Select(plane => plane.Name));
+                    Assert.Equal(600, saved[0].Speed);
+                    Assert.Equal(900, saved[1].Speed);
+                    Assert.Contains("Added 1 of 2", Find<Label>(form, "Status").Text);
+
+                    form.ImportPlanes(Path.Combine(mod.FullName, "missing"));
+                    Assert.Contains("Could not import", Find<Label>(form, "Status").Text);
+                    return Task.CompletedTask;
+                });
+            }
+            finally
+            {
+                mod.Delete(recursive: true);
+            }
+        }
+
         private static T Find<T>(Control parent, string name) where T : Control =>
             Assert.IsAssignableFrom<T>(Assert.Single(parent.Controls.Find(name, true)));
 
