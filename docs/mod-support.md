@@ -110,7 +110,8 @@ current defaults.
 
 Click **Import from mod** and choose the mod's folder, the one that holds
 `common` and `history`. The app adds every plane it finds to `planes.txt` and
-keeps any design you already saved under the same name.
+keeps any design you already saved under the same name. Importing also saves
+any deletions you haven't saved yet.
 
 It reads two kinds of plane:
 

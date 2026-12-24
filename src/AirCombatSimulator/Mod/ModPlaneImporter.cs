@@ -77,7 +77,8 @@ namespace AirCombatSimulator.Mod
         private static double Round(double value) => Math.Round(value, 2);
 
         // (airframe + added) x (1 + multipliers). Modules add and multiply, and so do the mission blocks
-        // that name air superiority. Each upgrade level adds its add_stats and multiplies by its stats.
+        // that name air superiority. Each upgrade level adds its add_stats and multiplies by its own
+        // stats and its multiply_stats.
         private static double DesignStat(ScriptNode airframe, string id, Dictionary<string, ScriptNode> equipment,
             List<ScriptNode> modules, List<(ScriptNode Upgrade, double Level)> upgrades)
         {
@@ -93,7 +94,7 @@ namespace AirCombatSimulator.Mod
             foreach (var (upgrade, level) in upgrades)
             {
                 added += level * (upgrade.First("add_stats")?.NumberOf(id) ?? 0);
-                multiplier += level * (upgrade.NumberOf(id) ?? 0);
+                multiplier += level * ((upgrade.NumberOf(id) ?? 0) + (upgrade.First("multiply_stats")?.NumberOf(id) ?? 0));
             }
             return (Stat(airframe, id, equipment) + added) * (1 + multiplier);
         }

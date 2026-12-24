@@ -81,6 +81,7 @@ namespace AirCombatSimulator.Tests
                     max_level = 10
                     maximum_speed = 0.02
                     add_stats = { air_defence = 1 }
+                    multiply_stats = { air_attack = 0.1 }
                 }
             }
             """;
@@ -127,8 +128,9 @@ namespace AirCombatSimulator.Tests
             var design = Assert.Single(ModPlaneImporter.Import(mod.FullName).Designs);
 
             Assert.Equal("Test Jet", design.Name);
-            // Attack: archetype 1 + 30 from the air superiority block; the CAS block does not count.
-            Assert.Equal(31, design.Attack);
+            // Attack: (archetype 1 + 30 from the air superiority block) x (1 + 2 levels x 0.1); the CAS
+            // block does not count.
+            Assert.Equal(37.2, design.Attack);
             // Defense: 40 + 5 from the missiles + 2 levels x 1.
             Assert.Equal(47, design.Defense);
             // Agility: (50 + 5) x (1 - 0.1).

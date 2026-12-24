@@ -142,6 +142,7 @@ namespace AirCombatUI
                 updated.AddRange(added);
                 dataService.SavePlanes(updated);
                 planes = updated;
+                pendingRemoval = false;
                 RefreshDesigns();
                 int total = import.Planes.Count + import.Designs.Count;
                 SetStatus($"Added {added.Count} of {total} planes from the mod. Designer variants are estimates.");
