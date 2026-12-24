@@ -13,7 +13,8 @@ dotnet build AirCombatSimulator.slnx -c Release
 dotnet test AirCombatSimulator.slnx -c Release --no-build
 ```
 
-[CI](.github/workflows/build.yml) runs these commands on Linux and Windows.
+[CI](.github/workflows/build.yml) runs these commands on Linux and Windows,
+and fails on any compiler warning.
 The build restores NuGet packages and compiles all three projects. Linux and
 macOS cross-compile the UI and run the library tests. Windows also runs the
 form tests with an invisible window and temporary data files. After both

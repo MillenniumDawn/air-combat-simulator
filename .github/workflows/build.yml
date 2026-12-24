@@ -31,7 +31,7 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
         with:
           dotnet-version: 10.0.405
-      - run: dotnet build AirCombatSimulator.slnx -c Release
+      - run: dotnet build AirCombatSimulator.slnx -c Release -warnaserror
       - run: dotnet test AirCombatSimulator.slnx -c Release --no-build
 
   package:
