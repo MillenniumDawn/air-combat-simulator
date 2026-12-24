@@ -27,7 +27,7 @@ namespace AirCombatUI
             AutoScaleMode = AutoScaleMode.Dpi;
             AutoScroll = true;
             StartPosition = FormStartPosition.CenterScreen;
-            MinimumSize = new Size(760, 440);
+            MinimumSize = new Size(820, 440);
             ClientSize = new Size(920, 575);
             BackColor = Color.FromArgb(237, 242, 248);
             ForeColor = Navy;
