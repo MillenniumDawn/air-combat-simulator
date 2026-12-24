@@ -57,7 +57,9 @@ the folder you extracted. With `dotnet run`, it's
   both designs. Use different names or leave one blank to save just the other.
   Load a design from either dropdown without changing plane count or support.
   **Delete designs** removes matching names from the list. Click **Save designs**
-  to keep deletions after you close the app.
+  to keep deletions after you close the app. **Import from mod** adds the
+  planes and designs of a mod folder, as described in
+  [Import planes from a mod](docs/mod-support.md#import-planes-from-a-mod).
 - `defines.txt` stores simulation settings. The app creates it on first launch
   and reads it on startup. It doesn't import settings from your mod folder or
   overwrite an existing file.
