@@ -15,7 +15,9 @@ dotnet format AirCombatSimulator.slnx
 ```
 
 [CI](.github/workflows/build.yml) runs these commands on Linux and Windows,
-and fails on any compiler warning or on code `dotnet format` would change.
+and fails on any compiler or analyzer warning, or on code `dotnet format`
+would change. When a warning asks for a culture, pass `CurrentCulture` for what
+the form shows and reads, and `InvariantCulture` for files.
 The build restores NuGet packages and compiles all three projects. Linux and
 macOS cross-compile the UI and run the library tests. Windows also runs the
 form tests with an invisible window and temporary data files. The Linux run
