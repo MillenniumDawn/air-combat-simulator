@@ -7,7 +7,10 @@ namespace AirCombatUI
         private static readonly Color Teal = Color.FromArgb(0, 107, 99);
         private readonly TableLayoutPanel layout = new()
         {
-            ColumnCount = 2, Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink
+            ColumnCount = 2,
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink
         };
         private readonly WingEditor wingA = new("A", Blue) { Margin = new Padding(20, 18, 8, 16) };
         private readonly WingEditor wingB = new("B", Teal) { Margin = new Padding(8, 18, 20, 16) };
@@ -15,8 +18,12 @@ namespace AirCombatUI
         private readonly Button run = CreateButton("Run", "&Run comparison", Blue);
         private readonly Label status = new()
         {
-            Name = "Status", AutoSize = true, UseMnemonic = false, Dock = DockStyle.Fill,
-            Margin = new Padding(24, 10, 24, 16), Text = "Press Enter to compare the two wings."
+            Name = "Status",
+            AutoSize = true,
+            UseMnemonic = false,
+            Dock = DockStyle.Fill,
+            Margin = new Padding(24, 10, 24, 16),
+            Text = "Press Enter to compare the two wings."
         };
 
         private void InitializeComponent()
@@ -60,18 +67,27 @@ namespace AirCombatUI
         {
             var header = new TableLayoutPanel
             {
-                ColumnCount = 2, BackColor = Navy, Dock = DockStyle.Fill, Margin = Padding.Empty,
-                AutoSize = true, Padding = new Padding(20, 10, 20, 12)
+                ColumnCount = 2,
+                BackColor = Navy,
+                Dock = DockStyle.Fill,
+                Margin = Padding.Empty,
+                AutoSize = true,
+                Padding = new Padding(20, 10, 20, 12)
             };
             header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             header.Controls.Add(new Label
             {
-                AutoSize = true, Text = Text, ForeColor = Color.White, Font = new Font("Segoe UI", 17, FontStyle.Bold)
+                AutoSize = true,
+                Text = Text,
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 17, FontStyle.Bold)
             }, 0, 0);
             header.Controls.Add(new Label
             {
-                AutoSize = true, Text = "Hearts of Iron IV   /   Millennium Dawn", ForeColor = Color.LightSteelBlue
+                AutoSize = true,
+                Text = "Hearts of Iron IV   /   Millennium Dawn",
+                ForeColor = Color.LightSteelBlue
             }, 0, 1);
             var about = CreateButton("About", "&About", Navy);
             about.Click += (_, _) => MessageBox.Show(this,
@@ -86,7 +102,10 @@ namespace AirCombatUI
         {
             var actions = new TableLayoutPanel
             {
-                ColumnCount = 6, AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(17, 0, 17, 0)
+                ColumnCount = 6,
+                AutoSize = true,
+                Dock = DockStyle.Fill,
+                Margin = new Padding(17, 0, 17, 0)
             };
             actions.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             actions.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -115,9 +134,15 @@ namespace AirCombatUI
         {
             var button = new Button
             {
-                Name = name, Text = text, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                FlatStyle = FlatStyle.Flat, Padding = new Padding(12, 5, 12, 5), BackColor = background,
-                ForeColor = background == Color.White ? Navy : Color.White, Anchor = AnchorStyles.Left
+                Name = name,
+                Text = text,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                FlatStyle = FlatStyle.Flat,
+                Padding = new Padding(12, 5, 12, 5),
+                BackColor = background,
+                ForeColor = background == Color.White ? Navy : Color.White,
+                Anchor = AnchorStyles.Left
             };
             button.FlatAppearance.BorderSize = 0;
             return button;
