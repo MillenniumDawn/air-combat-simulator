@@ -11,7 +11,7 @@ namespace AirCombatSimulator.Tests
         [Fact]
         public async Task CompareWingsAndCorrectInvalidInput()
         {
-            await RunForm(async (form, _) =>
+            await RunForm((form, _) =>
             {
                 var a = Find<Control>(form, "WingA");
                 var b = Find<Control>(form, "WingB");
@@ -36,10 +36,7 @@ namespace AirCombatSimulator.Tests
 
                 defense.Text = "8";
                 Find<TextBox>(form, "Sorties").Text = "2";
-                var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                run.EnabledChanged += (_, _) => { if (run.Enabled) completed.TrySetResult(); };
                 run.PerformClick();
-                await completed.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
                 // Each sortie: 100 planes * 10 attack * 0.3 * 0.01 = 3, divided by 8 and 4 defense.
                 Assert.Equal(0.75, double.Parse(damageA.Text));
@@ -49,6 +46,7 @@ namespace AirCombatSimulator.Tests
                 Assert.Contains("Wing B Radar", status.Text);
                 Assert.Equal("–", damageA.Text);
                 Assert.Equal("–", damageB.Text);
+                return Task.CompletedTask;
             });
         }
 

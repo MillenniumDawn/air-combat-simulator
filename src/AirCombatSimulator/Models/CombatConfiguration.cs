@@ -1,22 +1,9 @@
-﻿namespace AirCombatSimulator.Models
+namespace AirCombatSimulator.Models
 {
-    public class CombatConfiguration
-    {
-        public CombatConfiguration()
-        {
-        }
-
-        public CombatConfiguration(double detectChanceFromLandA, double radarCoverageA, double detectChanceFromLandB, double radarCoverageB)
-        {
-            DetectChanceFromLandA = detectChanceFromLandA;
-            RadarCoverageA = radarCoverageA;
-            DetectChanceFromLandB = detectChanceFromLandB;
-            RadarCoverageB = radarCoverageB;
-        }
-
-        public double DetectChanceFromLandA { get; set; }
-        public double RadarCoverageA { get; set; }
-        public double DetectChanceFromLandB { get; set; }
-        public double RadarCoverageB { get; set; }
-    }
+    /// <summary>
+    /// Occupation and radar support for each wing, as fractions from 0 to 1. They add to that
+    /// wing's chance to detect enemy planes.
+    /// </summary>
+    public sealed record CombatConfiguration(
+        double DetectChanceFromLandA, double RadarCoverageA, double DetectChanceFromLandB, double RadarCoverageB);
 }

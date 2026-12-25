@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using AirCombatSimulator.Data;
 using AirCombatSimulator.Mod;
 using AirCombatSimulator.Models;
@@ -31,7 +30,7 @@ namespace AirCombatUI
             RefreshDesigns();
         }
 
-        private async void RunComparison(object? sender, EventArgs e)
+        private void RunComparison(object? sender, EventArgs e)
         {
             try
             {
@@ -39,25 +38,14 @@ namespace AirCombatUI
                 var b = wingB.ReadWing();
                 var configuration = new CombatConfiguration(a.Occupation, a.Radar, b.Occupation, b.Radar);
                 int count = Validator.Count(sorties);
-
-                layout.Enabled = false;
-                SetStatus("Comparing wings…");
-                var start = Stopwatch.GetTimestamp();
-                var result = await Task.Run(() => combatService.SimulateTotals(a.Wing, b.Wing, configuration, count));
-                if (IsDisposed) return;
-
-                var elapsed = Stopwatch.GetElapsedTime(start);
+                var result = combatService.Simulate(a.Wing, b.Wing, configuration, count);
                 wingA.ShowDamage(result.DamageToA);
                 wingB.ShowDamage(result.DamageToB);
-                SetStatus($"Total damage over {count:N0} {(count == 1 ? "sortie" : "sorties")}   /   {elapsed.TotalMilliseconds:N2} ms");
+                SetStatus($"Total damage over {count:N0} {(count == 1 ? "sortie" : "sorties")}.");
             }
             catch (Exception ex) when (ex is FormatException or ArgumentException or InvalidOperationException or OverflowException)
             {
-                if (!IsDisposed) SetStatus(ex.Message, error: true);
-            }
-            finally
-            {
-                if (!IsDisposed) layout.Enabled = true;
+                SetStatus(ex.Message, error: true);
             }
         }
 

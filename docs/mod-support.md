@@ -42,8 +42,8 @@ grep -n 'NDefines\.NAir\.' common/defines/*.lua
 
 ## Match `defines.txt` to the game
 
-`defines.txt` is JSON. Use `.` for decimals. Keep every key: a missing key
-counts as `0`.
+`defines.txt` is JSON. Use `.` for decimals. A key you leave out takes the
+built-in Millennium Dawn value, so for another mod keep every key.
 
 | `defines.txt` key | Game define in `NAir` | Notes |
 | --- | --- | --- |
