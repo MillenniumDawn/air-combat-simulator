@@ -18,8 +18,8 @@ dotnet format AirCombatSimulator.slnx
 and fails on any compiler warning or on code `dotnet format` would change.
 The build restores NuGet packages and compiles all three projects. Linux and
 macOS cross-compile the UI and run the library tests. Windows also runs the
-form tests with an invisible window and temporary data files. After both
-pass, CI packages the Windows release zips. See [releasing](docs/releasing.md).
+form tests with an invisible window and temporary data files. The Linux run
+also packages the Windows release zips. See [releasing](docs/releasing.md).
 
 For layout changes, [run the app on Windows](README.md#run-from-source) and
 check the affected controls at different window sizes. If you couldn't run
