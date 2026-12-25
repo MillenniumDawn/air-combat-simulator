@@ -34,15 +34,18 @@ project, including the version, are in `Directory.Build.props`.
   `tests/AirCombatSimulator.Tests/CombatServiceTests.cs`. Use explicit
   settings and show how you got the expected result.
 - `src/AirCombatSimulator/Data/DataService.cs` loads saved designs and
-  settings. Keep existing `defines.txt` and `planes.txt` files readable. When
-  changing defaults, update `DataServiceTests.cs` and link to the exact
-  revision of [Millennium Dawn's air defines][defines] you used. Don't rename
-  a `Defines` property, since it's a key in saved files. Give a new one an
-  initial value, because older files won't have it.
+  settings. Keep existing `defines.txt` and `planes.txt` files readable.
+- `src/AirCombatSimulator/Configuration/Defines.cs` holds the settings and
+  their defaults. When changing a default, update `DataServiceTests.cs` and
+  link to the exact revision of [Millennium Dawn's air defines][defines] you
+  used. Don't rename a property, since it's a key in saved files. Give a new
+  one an initial value, because older files won't have it.
+- `src/AirCombatSimulator/Mod/` reads planes from a mod folder.
+  `ScriptNode.cs` parses the script files and `ModPlaneImporter.cs` turns them
+  into planes. Add cases to `ModPlaneImporterTests.cs`.
 - `src/AirCombatUI/Form1.cs` handles actions, `Form1.Layout.cs` lays out the
   form and `WingEditor.cs` defines both editors. Keep calculations in the
-  library. `Simulate` returns independent rows. `SimulateTotals` must match
-  their sums, including rounding for fractional damage.
+  library.
 
 ## Open a pull request
 
