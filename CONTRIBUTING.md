@@ -11,10 +11,11 @@ prints `10.0.x`, then run:
 ```sh
 dotnet build AirCombatSimulator.slnx -c Release
 dotnet test AirCombatSimulator.slnx -c Release --no-build
+dotnet format AirCombatSimulator.slnx
 ```
 
 [CI](.github/workflows/build.yml) runs these commands on Linux and Windows,
-and fails on any compiler warning.
+and fails on any compiler warning or on code `dotnet format` would change.
 The build restores NuGet packages and compiles all three projects. Linux and
 macOS cross-compile the UI and run the library tests. Windows also runs the
 form tests with an invisible window and temporary data files. After both
