@@ -1,4 +1,3 @@
-using System.Text;
 using AirCombatSimulator.Models;
 
 namespace AirCombatSimulator.Mod
@@ -19,6 +18,7 @@ namespace AirCombatSimulator.Mod
         private static readonly string[] Stats = ["air_attack", "air_defence", "air_agility", "maximum_speed"];
         // Variant stats are read as the plane flies air superiority, the mission air combat is about.
         private const string Mission = "air_superiority";
+        private const string VariantBlock = "create_equipment_variant";
 
         public static ModPlaneImport Import(string modRoot)
         {
@@ -33,7 +33,7 @@ namespace AirCombatSimulator.Mod
             var upgrades = ReadDefinitions(Path.Combine(equipmentDir, "upgrades"), "upgrades");
 
             var planes = equipment.Values
-                .Where(e => IsAir(e, equipment) && !IsTrue(e.ValueOf("is_archetype")) && !IsFalse(e.ValueOf("is_buildable")))
+                .Where(e => IsAir(e, equipment) && e.ValueOf("is_archetype") != "yes" && e.ValueOf("is_buildable") != "no")
                 .Select(e => ToPlane(e.Key, id => Stat(e, id, equipment)))
                 .Where(p => p.Speed > 0 && p.Agility > 0 && p.Defense > 0)
                 .OrderBy(p => p.Name, StringComparer.Ordinal)
@@ -170,17 +170,11 @@ namespace AirCombatSimulator.Mod
         {
             var result = new Dictionary<string, ScriptNode>(StringComparer.Ordinal);
             duplicates = new Dictionary<string, ScriptNode>(StringComparer.Ordinal);
-            foreach (var file in Directory.EnumerateFiles(dir, "*.txt").Order(StringComparer.Ordinal))
+            foreach (var text in ReadFiles(dir))
             {
-                var root = ScriptNode.Parse(ReadText(file));
-                foreach (var block in root.All("equipments").Concat(root.All("duplicate_archetypes")))
-                {
-                    foreach (var entry in block.Children.Where(c => c.Value == null && c.Key.Length > 0))
-                    {
-                        result.TryAdd(entry.Key, entry);
-                        if (block.Key == "duplicate_archetypes") duplicates.TryAdd(entry.Key, entry);
-                    }
-                }
+                var root = ScriptNode.Parse(text);
+                AddBlocks(root.All("equipments").Concat(root.All("duplicate_archetypes")), result);
+                AddBlocks(root.All("duplicate_archetypes"), duplicates);
             }
             return result;
         }
@@ -188,53 +182,39 @@ namespace AirCombatSimulator.Mod
         private static Dictionary<string, ScriptNode> ReadDefinitions(string dir, string blockName)
         {
             var result = new Dictionary<string, ScriptNode>(StringComparer.Ordinal);
-            if (!Directory.Exists(dir)) return result;
-            foreach (var file in Directory.EnumerateFiles(dir, "*.txt").Order(StringComparer.Ordinal))
+            foreach (var text in ReadFiles(dir))
             {
-                foreach (var block in ScriptNode.Parse(ReadText(file)).All(blockName))
-                {
-                    foreach (var entry in block.Children.Where(c => c.Value == null && c.Key.Length > 0))
-                    {
-                        result.TryAdd(entry.Key, entry);
-                    }
-                }
+                AddBlocks(ScriptNode.Parse(text).All(blockName), result);
             }
             return result;
         }
 
-        // Every create_equipment_variant in the country history and scripted effects, in file order.
-        private static IEnumerable<ScriptNode> ReadVariants(string modRoot)
+        // The first definition of a name is the one kept.
+        private static void AddBlocks(IEnumerable<ScriptNode> blocks, Dictionary<string, ScriptNode> result)
         {
-            var dirs = new[] { Path.Combine(modRoot, "history", "countries"), Path.Combine(modRoot, "common", "scripted_effects") };
-            foreach (var dir in dirs.Where(Directory.Exists))
+            foreach (var entry in blocks.SelectMany(block => block.Children).Where(c => c.Value == null && c.Key.Length > 0))
             {
-                foreach (var file in Directory.EnumerateFiles(dir, "*.txt").Order(StringComparer.Ordinal))
-                {
-                    var pending = new Stack<ScriptNode>();
-                    pending.Push(ScriptNode.Parse(ReadText(file)));
-                    var found = new List<ScriptNode>();
-                    while (pending.Count > 0)
-                    {
-                        var node = pending.Pop();
-                        if (node.Key == "create_equipment_variant")
-                        {
-                            found.Add(node);
-                            continue;
-                        }
-                        for (int i = node.Children.Count - 1; i >= 0; i--) pending.Push(node.Children[i]);
-                    }
-                    foreach (var variant in found) yield return variant;
-                }
+                result.TryAdd(entry.Key, entry);
             }
         }
 
-        private static string ReadText(string file) => File.ReadAllText(file, Encoding.UTF8);
+        // Every create_equipment_variant in the country history and scripted effects, in file order.
+        private static IEnumerable<ScriptNode> ReadVariants(string modRoot) =>
+            ReadFiles(Path.Combine(modRoot, "history", "countries"))
+                .Concat(ReadFiles(Path.Combine(modRoot, "common", "scripted_effects")))
+                // Most of these files hold no variant, and parsing them is most of the import's time.
+                .Where(text => text.Contains(VariantBlock, StringComparison.Ordinal))
+                .SelectMany(text => VariantsIn(ScriptNode.Parse(text)));
+
+        private static IEnumerable<ScriptNode> VariantsIn(ScriptNode node) =>
+            node.Key == VariantBlock ? [node] : node.Children.SelectMany(VariantsIn);
+
+        // The .txt files of a folder, in the order the game loads them. None if there is no such folder.
+        private static IEnumerable<string> ReadFiles(string dir) => Directory.Exists(dir)
+            ? Directory.EnumerateFiles(dir, "*.txt").Order(StringComparer.Ordinal).Select(File.ReadAllText)
+            : [];
 
         private static double Number(string? text) =>
             double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : 0;
-
-        private static bool IsTrue(string? value) => value == "yes";
-
-        private static bool IsFalse(string? value) => value == "no";
     }
 }
