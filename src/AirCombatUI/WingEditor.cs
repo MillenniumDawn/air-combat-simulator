@@ -35,7 +35,9 @@ namespace AirCombatUI
 
             Controls.Add(new Label
             {
-                Text = AccessibleName, AutoSize = true, ForeColor = accent,
+                Text = AccessibleName,
+                AutoSize = true,
+                ForeColor = accent,
                 Font = new Font("Segoe UI", 15, FontStyle.Bold)
             }, 0, 0);
             designs.Name = "SavedDesigns";
@@ -55,14 +57,21 @@ namespace AirCombatUI
 
             var result = new TableLayoutPanel
             {
-                ColumnCount = 2, AutoSize = true, Dock = DockStyle.Fill, BackColor = accent,
-                Padding = new Padding(10, 6, 10, 6), Margin = new Padding(3, 16, 3, 3)
+                ColumnCount = 2,
+                AutoSize = true,
+                Dock = DockStyle.Fill,
+                BackColor = accent,
+                Padding = new Padding(10, 6, 10, 6),
+                Margin = new Padding(3, 16, 3, 3)
             };
             result.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             result.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             result.Controls.Add(new Label
             {
-                Text = "Damage taken", AutoSize = true, ForeColor = Color.White, Anchor = AnchorStyles.Left
+                Text = "Damage taken",
+                AutoSize = true,
+                ForeColor = Color.White,
+                Anchor = AnchorStyles.Left
             }, 0, 0);
             damage.Name = "Damage";
             damage.AccessibleName = $"Damage to {AccessibleName}";
@@ -79,7 +88,9 @@ namespace AirCombatUI
         {
             Controls.Add(new Label
             {
-                Text = label + hint, AutoSize = true, Margin = new Padding(3, 10, 3, 0)
+                Text = label + hint,
+                AutoSize = true,
+                Margin = new Padding(3, 10, 3, 0)
             }, column, row);
             field.Name = label;
             field.AccessibleName = $"{AccessibleName} {label}";
