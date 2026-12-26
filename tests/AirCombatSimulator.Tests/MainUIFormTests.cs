@@ -1,10 +1,11 @@
 #if WINDOWS
+using System.Globalization;
 using AirCombatSimulator.Data;
 using AirCombatUI;
 
 namespace AirCombatSimulator.Tests
 {
-    public class MainUIFormTests : IDisposable
+    public sealed class MainUIFormTests : IDisposable
     {
         private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory();
 
@@ -42,8 +43,8 @@ namespace AirCombatSimulator.Tests
                 await completed.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
                 // Each sortie: 100 planes * 10 attack * 0.3 * 0.01 = 3, divided by 8 and 4 defense.
-                Assert.Equal(0.75, double.Parse(damageA.Text));
-                Assert.Equal(1.5, double.Parse(damageB.Text));
+                Assert.Equal(0.75, double.Parse(damageA.Text, CultureInfo.CurrentCulture));
+                Assert.Equal(1.5, double.Parse(damageB.Text, CultureInfo.CurrentCulture));
                 Find<TextBox>(b, "Radar").Text = "NaN";
                 run.PerformClick();
                 Assert.Contains("Wing B Radar", status.Text);

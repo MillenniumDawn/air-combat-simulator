@@ -6,6 +6,10 @@
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- Among other things, catches a number written in the user's language by accident. -->
+    <AnalysisMode>Recommended</AnalysisMode>
+    <!-- "Mod" is only a keyword in Visual Basic. -->
+    <NoWarn>$(NoWarn);CA1716</NoWarn>
   </PropertyGroup>
 
 </Project>

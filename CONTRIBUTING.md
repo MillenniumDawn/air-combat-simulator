@@ -25,6 +25,10 @@ For layout changes, [run the app on Windows](README.md#run-from-source) and
 check the affected controls at different window sizes. If you couldn't run
 it, say so in the pull request.
 
+The build also runs the recommended .NET analyzers. When one asks for a culture,
+pass `CurrentCulture` for what the form shows and reads, and `InvariantCulture`
+for files.
+
 ## Where to make changes
 
 The app lives in `src/` and the tests in `tests/`. Settings shared by every
