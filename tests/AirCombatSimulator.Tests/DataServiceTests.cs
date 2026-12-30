@@ -4,7 +4,7 @@ using Newtonsoft.Json;
 
 namespace AirCombatSimulator.Tests
 {
-    public class DataServiceTests : IDisposable
+    public sealed class DataServiceTests : IDisposable
     {
         private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory();
         private string DefinesPath => Path.Combine(directory.FullName, "defines.txt");

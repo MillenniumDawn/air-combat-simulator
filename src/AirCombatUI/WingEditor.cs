@@ -1,3 +1,4 @@
+using System.Globalization;
 using AirCombatSimulator.Models;
 
 namespace AirCombatUI
@@ -116,10 +117,10 @@ namespace AirCombatUI
             if (designs.SelectedIndex <= 0) return;
             var plane = planes[designs.SelectedIndex - 1];
             name.Text = plane.Name;
-            attack.Text = plane.Attack.ToString();
-            defense.Text = plane.Defense.ToString();
-            speed.Text = plane.Speed.ToString();
-            agility.Text = plane.Agility.ToString();
+            attack.Text = plane.Attack.ToString(CultureInfo.CurrentCulture);
+            defense.Text = plane.Defense.ToString(CultureInfo.CurrentCulture);
+            speed.Text = plane.Speed.ToString(CultureInfo.CurrentCulture);
+            agility.Text = plane.Agility.ToString(CultureInfo.CurrentCulture);
         }
 
         internal Plane ReadPlane() => new(DesignName, Validator.Stat(attack, allowZero: true),
@@ -130,6 +131,6 @@ namespace AirCombatUI
 
         internal void ClearName() => name.Clear();
 
-        internal void ShowDamage(double? value) => damage.Text = value?.ToString("G10") ?? "–";
+        internal void ShowDamage(double? value) => damage.Text = value?.ToString("G10", CultureInfo.CurrentCulture) ?? "–";
     }
 }
