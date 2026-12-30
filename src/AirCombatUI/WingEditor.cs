@@ -1,3 +1,4 @@
+using System.Globalization;
 using AirCombatSimulator.Models;
 
 namespace AirCombatUI
@@ -35,7 +36,9 @@ namespace AirCombatUI
 
             Controls.Add(new Label
             {
-                Text = AccessibleName, AutoSize = true, ForeColor = accent,
+                Text = AccessibleName,
+                AutoSize = true,
+                ForeColor = accent,
                 Font = new Font("Segoe UI", 15, FontStyle.Bold)
             }, 0, 0);
             designs.Name = "SavedDesigns";
@@ -55,14 +58,21 @@ namespace AirCombatUI
 
             var result = new TableLayoutPanel
             {
-                ColumnCount = 2, AutoSize = true, Dock = DockStyle.Fill, BackColor = accent,
-                Padding = new Padding(10, 6, 10, 6), Margin = new Padding(3, 16, 3, 3)
+                ColumnCount = 2,
+                AutoSize = true,
+                Dock = DockStyle.Fill,
+                BackColor = accent,
+                Padding = new Padding(10, 6, 10, 6),
+                Margin = new Padding(3, 16, 3, 3)
             };
             result.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             result.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             result.Controls.Add(new Label
             {
-                Text = "Damage taken", AutoSize = true, ForeColor = Color.White, Anchor = AnchorStyles.Left
+                Text = "Damage taken",
+                AutoSize = true,
+                ForeColor = Color.White,
+                Anchor = AnchorStyles.Left
             }, 0, 0);
             damage.Name = "Damage";
             damage.AccessibleName = $"Damage to {AccessibleName}";
@@ -79,7 +89,9 @@ namespace AirCombatUI
         {
             Controls.Add(new Label
             {
-                Text = label + hint, AutoSize = true, Margin = new Padding(3, 10, 3, 0)
+                Text = label + hint,
+                AutoSize = true,
+                Margin = new Padding(3, 10, 3, 0)
             }, column, row);
             field.Name = label;
             field.AccessibleName = $"{AccessibleName} {label}";
@@ -105,10 +117,10 @@ namespace AirCombatUI
             if (designs.SelectedIndex <= 0) return;
             var plane = planes[designs.SelectedIndex - 1];
             name.Text = plane.Name;
-            attack.Text = plane.Attack.ToString();
-            defense.Text = plane.Defense.ToString();
-            speed.Text = plane.Speed.ToString();
-            agility.Text = plane.Agility.ToString();
+            attack.Text = plane.Attack.ToString(CultureInfo.CurrentCulture);
+            defense.Text = plane.Defense.ToString(CultureInfo.CurrentCulture);
+            speed.Text = plane.Speed.ToString(CultureInfo.CurrentCulture);
+            agility.Text = plane.Agility.ToString(CultureInfo.CurrentCulture);
         }
 
         internal Plane ReadPlane() => new(DesignName, Validator.Stat(attack, allowZero: true),
@@ -119,6 +131,6 @@ namespace AirCombatUI
 
         internal void ClearName() => name.Clear();
 
-        internal void ShowDamage(double? value) => damage.Text = value?.ToString("G10") ?? "–";
+        internal void ShowDamage(double? value) => damage.Text = value?.ToString("G10", CultureInfo.CurrentCulture) ?? "–";
     }
 }
