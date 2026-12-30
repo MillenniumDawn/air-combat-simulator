@@ -1,11 +1,10 @@
 using AirCombatSimulator.Configuration;
 using AirCombatSimulator.Models;
 using AirCombatSimulator.Services;
-using Xunit.Abstractions;
 
 namespace AirCombatSimulator.Tests
 {
-    public class CombatServiceTests(ITestOutputHelper output)
+    public class CombatServiceTests
     {
         private static readonly CombatConfiguration NoSupport = new(0, 0, 0, 0);
 
@@ -29,7 +28,7 @@ namespace AirCombatSimulator.Tests
             new(new Plane("Test", attack: 10, defense: 4, agility, speed), count);
 
         private static CombatResult SingleSortie(AirWing a, AirWing b, CombatConfiguration? configuration = null) =>
-            Assert.Single(new CombatService(TestDefines()).Simulate(a, b, configuration ?? NoSupport, sorties: 1));
+            new CombatService(TestDefines()).Simulate(a, b, configuration ?? NoSupport, sorties: 1);
 
         [Fact]
         public void EqualWingsDealEqualDamage()
@@ -85,15 +84,9 @@ namespace AirCombatSimulator.Tests
             var defines = TestDefines();
             defines.DetectChanceFromOccupation = 0.2;
             defines.DetectChanceFromRadars = 0.1;
-            var configuration = new CombatConfiguration
-            {
-                DetectChanceFromLandA = 1,
-                RadarCoverageA = 1,
-                DetectChanceFromLandB = 0.25
-            };
+            var configuration = new CombatConfiguration(1, 1, 0.25, 0);
 
-            var results = new CombatService(defines).Simulate(Wing(20), Wing(10), configuration, sorties: 1);
-            var result = Assert.Single(results);
+            var result = new CombatService(defines).Simulate(Wing(20), Wing(10), configuration, sorties: 1);
 
             // A: (0.2 + 0.2 + 0.1) * 10 = 5. B: (0.1 + 0.05) * 20 = 3.
             Assert.Equal(4.5, result.DamageToA, 9);
@@ -151,23 +144,22 @@ namespace AirCombatSimulator.Tests
         }
 
         [Fact]
-        public void FiniteRowsCanOverflowWhenSummed()
+        public void AFiniteSortieCanOverflowOverSeveral()
         {
             var service = new CombatService(TestDefines());
             var a = Wing(100);
             a.Plane.Defense = 2e-306;
             var b = Wing(100);
 
-            // Each row is 200 / 2e-306, but twice that exceeds double.MaxValue.
-            var rows = service.Simulate(a, b, NoSupport, 2);
-            Assert.All(rows, row => Assert.True(double.IsFinite(row.DamageToA)));
-            Assert.Throws<OverflowException>(() => service.SimulateTotals(a, b, NoSupport, 2));
+            // One sortie is 200 / 2e-306, but twice that exceeds double.MaxValue.
+            Assert.True(double.IsFinite(service.Simulate(a, b, NoSupport, 1).DamageToA));
+            Assert.Throws<OverflowException>(() => service.Simulate(a, b, NoSupport, 2));
         }
 
         [Fact]
         public void AnEmptyWingIsRejectedEvenWithValidStats()
         {
-            var empty = new AirWing { Plane = Wing(100).Plane };
+            var empty = Wing(0);
 
             Assert.Throws<ArgumentOutOfRangeException>(() => SingleSortie(empty, Wing(100)));
         }
@@ -184,8 +176,8 @@ namespace AirCombatSimulator.Tests
             var wing = new AirWing(new Plane("Invalid", attack, defense, agility, speed), 100);
             var service = new CombatService(TestDefines());
 
-            Assert.Throws<ArgumentOutOfRangeException>(() => service.Simulate(wing, Wing(100), NoSupport));
-            Assert.Throws<ArgumentOutOfRangeException>(() => service.SimulateTotals(Wing(100), wing, NoSupport));
+            Assert.Throws<ArgumentOutOfRangeException>(() => service.Simulate(wing, Wing(100), NoSupport, 1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => service.Simulate(Wing(100), wing, NoSupport, 1));
         }
 
         [Theory]
@@ -205,78 +197,29 @@ namespace AirCombatSimulator.Tests
             defines.DetectChanceFromAircraftsEffectiveCount = 0;
             var service = new CombatService(defines);
 
-            Assert.Throws<InvalidOperationException>(() => service.SimulateTotals(Wing(10), Wing(10), NoSupport));
+            Assert.Throws<InvalidOperationException>(() => service.Simulate(Wing(10), Wing(10), NoSupport, 1));
         }
 
-        [Fact]
-        public void ChangingOneResultDoesNotChangeAnotherSortie()
+        [Theory]
+        [InlineData(1)]
+        [InlineData(1000)]
+        [InlineData(int.MaxValue)]
+        public void TotalsAreOneSortieTimesTheirNumber(int sorties)
         {
-            var results = new CombatService(TestDefines()).Simulate(Wing(100), Wing(100), NoSupport, 2);
+            // Per sortie: B takes 65.5 from the faster A, and A takes 50.
+            var result = new CombatService(TestDefines()).Simulate(Wing(100, speed: 600), Wing(100, speed: 400), NoSupport, sorties);
 
-            results[0].DamageToA = 0;
-
-            Assert.Equal(50, results[1].DamageToA);
+            Assert.Equal(50.0 * sorties, result.DamageToA);
+            Assert.Equal(65.5 * sorties, result.DamageToB);
         }
 
         [Theory]
         [InlineData(-1)]
         [InlineData(0)]
-        [InlineData(1)]
-        [InlineData(1000)]
-        public void TotalsMatchOrderedSumsForFractionalDamage(int sorties)
+        public void ASortieCountBelowOneIsRejected(int sorties)
         {
-            var service = new CombatService(TestDefines());
-            var a = Wing(100, speed: 600);
-            var b = Wing(75, speed: 400);
-            a.Plane.Defense = 7;
-            b.Plane.Defense = 11;
-
-            var rows = service.Simulate(a, b, NoSupport, sorties);
-            var totals = service.SimulateTotals(a, b, NoSupport, sorties);
-
-            Assert.Equal(rows.Sum(row => row.DamageToA), totals.DamageToA);
-            Assert.Equal(rows.Sum(row => row.DamageToB), totals.DamageToB);
-        }
-
-        [Fact]
-        public void LargeComparisonKeepsBothTotals()
-        {
-            const int sorties = 100_000;
-            var service = new CombatService(TestDefines());
-            var a = Wing(100, speed: 600);
-            var b = Wing(100, speed: 400);
-
-            var start = GC.GetAllocatedBytesForCurrentThread();
-            var rows = service.Simulate(a, b, NoSupport, sorties);
-            var totalA = rows.Sum(row => row.DamageToA);
-            var totalB = rows.Sum(row => row.DamageToB);
-            var rowBytes = GC.GetAllocatedBytesForCurrentThread() - start;
-
-            start = GC.GetAllocatedBytesForCurrentThread();
-            var totals = service.SimulateTotals(a, b, NoSupport, sorties);
-            var totalBytes = GC.GetAllocatedBytesForCurrentThread() - start;
-
-            output.WriteLine($"{sorties} rows and sums: {rowBytes} bytes; totals: {totalBytes} bytes");
-            Assert.Equal(50 * sorties, totalA);
-            Assert.Equal(65.5 * sorties, totalB);
-            Assert.Equal(totalA, totals.DamageToA);
-            Assert.Equal(totalB, totals.DamageToB);
-            Assert.True(totalBytes < sorties, "Totals should allocate less than one byte per sortie.");
-        }
-
-        [Theory]
-        [InlineData(0)]
-        [InlineData(7)]
-        public void SimulateReturnsOneResultPerSortie(int sorties)
-        {
-            var results = new CombatService(TestDefines()).Simulate(Wing(100), Wing(100), NoSupport, sorties);
-
-            Assert.Equal(sorties, results.Count);
-            Assert.All(results, result =>
-            {
-                Assert.Equal(50, result.DamageToA, 9);
-                Assert.Equal(50, result.DamageToB, 9);
-            });
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => new CombatService(TestDefines()).Simulate(Wing(100), Wing(100), NoSupport, sorties));
         }
     }
 }

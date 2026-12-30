@@ -1,18 +1,5 @@
-﻿namespace AirCombatSimulator.Models
+namespace AirCombatSimulator.Models
 {
-    public class CombatResult
-    {
-        public CombatResult()
-        {
-        }
-
-        public CombatResult(double damageToA, double damageToB)
-        {
-            DamageToA = damageToA;
-            DamageToB = damageToB;
-        }
-
-        public double DamageToA { get; set; }
-        public double DamageToB { get; set; }
-    }
+    /// <summary>The damage each wing takes over all sorties.</summary>
+    public sealed record CombatResult(double DamageToA, double DamageToB);
 }

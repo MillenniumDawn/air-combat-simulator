@@ -28,7 +28,7 @@ namespace AirCombatSimulator.Tests
         }
 
         [Fact]
-        public void ExistingDefinesAreLoadedWithoutRewritingTheFile()
+        public void ExistingDefinesKeepTheirFileAndTakeDefaultsForMissingKeys()
         {
             const string saved = """{ "DetectChanceFromAircraftsEffectiveCount": 3000 }""";
             File.WriteAllText(DefinesPath, saved);
@@ -36,6 +36,7 @@ namespace AirCombatSimulator.Tests
             var defines = OpenService().GetDefines();
 
             Assert.Equal(3000, defines.DetectChanceFromAircraftsEffectiveCount);
+            Assert.Equal(0.3, defines.CombatDamageStatMultiplier);
             Assert.Equal(saved, File.ReadAllText(DefinesPath));
         }
 
