@@ -1,5 +1,6 @@
 #if WINDOWS
 using System.Globalization;
+using System.Runtime.InteropServices;
 using AirCombatSimulator.Data;
 using AirCombatUI;
 
@@ -8,6 +9,32 @@ namespace AirCombatSimulator.Tests
     public sealed class MainUIFormTests : IDisposable
     {
         private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory();
+
+        [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+        private static extern nint SendMessage(nint window, int message, nint wParam, nint lParam);
+
+        [Fact]
+        public async Task TheWheelOverAListScrollsTheWindowInsteadOfLoadingADesign()
+        {
+            await RunForm((form, _) =>
+            {
+                var a = Find<Control>(form, "WingA");
+                var designs = Find<ComboBox>(a, "SavedDesigns");
+                var attack = Find<TextBox>(a, "Attack");
+                Find<TextBox>(a, "Name").Text = "Saved";
+                Find<Button>(form, "Save").PerformClick();
+                attack.Text = "99";
+                form.Size = form.MinimumSize;
+
+                const int wheelMessage = 0x020A;
+                SendMessage(designs.Handle, wheelMessage, -120 << 16, 0);
+
+                Assert.Equal(0, designs.SelectedIndex);
+                Assert.Equal("99", attack.Text);
+                Assert.True(form.AutoScrollPosition.Y < 0);
+                return Task.CompletedTask;
+            });
+        }
 
         [Fact]
         public async Task CompareWingsAndCorrectInvalidInput()
