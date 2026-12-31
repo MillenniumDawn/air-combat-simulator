@@ -99,7 +99,8 @@ namespace AirCombatSimulator.Services
         private double CalculateDetection(AirWing wing, double occupation, double radar)
         {
             var step = defines.DetectChanceFromAircrafts / defines.DetectChanceFromAircraftsEffectiveCount;
-            var detection = wing.Count * step;
+            // More planes than the effective count add nothing.
+            var detection = Math.Min(wing.Count, defines.DetectChanceFromAircraftsEffectiveCount) * step;
             detection += occupation * defines.DetectChanceFromOccupation;
             detection += radar * defines.DetectChanceFromRadars;
             return Math.Clamp(detection, 0, 1);

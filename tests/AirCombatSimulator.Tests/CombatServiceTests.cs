@@ -78,6 +78,21 @@ namespace AirCombatSimulator.Tests
             Assert.Equal(damageToB, result.DamageToB, 9);
         }
 
+        [Theory]
+        [InlineData(100, 50)]
+        [InlineData(200, 75)]
+        [InlineData(1000, 75)]
+        public void PlanesBeyondTheEffectiveCountDoNotRaiseDetection(int countA, double damageToB)
+        {
+            var defines = TestDefines();
+            defines.DetectChanceFromAircrafts = 0.5;
+
+            var result = new CombatService(defines).Simulate(Wing(countA), Wing(100), NoSupport, sorties: 1);
+
+            // From 100 planes on, A detects half of B's 100. That lets up to 150 of its planes attack, each for 0.5.
+            Assert.Equal(damageToB, result.DamageToB, 9);
+        }
+
         [Fact]
         public void OccupationAndRadarUseSeparateWeightsOnEachSide()
         {
