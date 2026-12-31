@@ -45,7 +45,8 @@ tests](CONTRIBUTING.md#build-and-test) on Linux and macOS too.
    damage. The line at the bottom says so.
 
 Names are optional. Plane and sortie counts must be positive whole numbers.
-Defense, speed and agility must be positive. Attack can be zero.
+Defense, speed and agility must be positive. Attack can be zero. Type decimals
+the way your Windows region writes them, such as `0.5` or `0,5`.
 
 ## Saved planes and settings
 
