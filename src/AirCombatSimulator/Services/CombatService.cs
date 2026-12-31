@@ -27,9 +27,11 @@ namespace AirCombatSimulator.Services
                 throw new InvalidOperationException("Check AirWingMaxSpeed and DetectChanceFromAircraftsEffectiveCount in defines.txt. Both must be positive.");
             }
 
-            var damageByA = CalculateDamageForWing(a, b, configuration.DetectChanceFromLandA, configuration.RadarCoverageA);
-            var damageByB = CalculateDamageForWing(b, a, configuration.DetectChanceFromLandB, configuration.RadarCoverageB);
-            var result = new CombatResult(damageByB * sorties, damageByA * sorties);
+            int detectedByA = CountDetected(a, b, configuration.DetectChanceFromLandA, configuration.RadarCoverageA);
+            int detectedByB = CountDetected(b, a, configuration.DetectChanceFromLandB, configuration.RadarCoverageB);
+            var damageByA = CalculateDamageForWing(a, b, detectedByA);
+            var damageByB = CalculateDamageForWing(b, a, detectedByB);
+            var result = new CombatResult(damageByB * sorties, damageByA * sorties, detectedByA, detectedByB);
             if (!double.IsFinite(result.DamageToA) || !double.IsFinite(result.DamageToB))
             {
                 throw new OverflowException("Damage is outside the numeric range. Check the inputs and defines.txt.");
@@ -53,10 +55,12 @@ namespace AirCombatSimulator.Services
             if (radar is not (>= 0 and <= 1)) throw new ArgumentOutOfRangeException(nameof(radar));
         }
 
-        private double CalculateDamageForWing(AirWing a, AirWing b, double occupation, double radar)
+        // Whole planes, as in the game, so a small wing can detect none.
+        private int CountDetected(AirWing a, AirWing b, double occupation, double radar) =>
+            Convert.ToInt32(Math.Round(CalculateDetection(a, occupation, radar) * b.Count));
+
+        private double CalculateDamageForWing(AirWing a, AirWing b, int detected)
         {
-            var detection = CalculateDetection(a, occupation, radar);
-            var detected = Convert.ToInt32(Math.Round(detection * b.Count));
             // The game's COMBAT_MULTIPLANE_CAP: up to three attackers per detected enemy plane.
             int attackers = (int)Math.Min(a.Count, 3L * detected);
             double baseDamage = CalculateBaseDamage(a, attackers);

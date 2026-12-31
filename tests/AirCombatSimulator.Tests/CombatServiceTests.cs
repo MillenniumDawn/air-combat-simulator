@@ -67,6 +67,17 @@ namespace AirCombatSimulator.Tests
             Assert.Equal(expectedDamage, result.DamageToB, 9);
         }
 
+        [Fact]
+        public void TheResultCountsTheDetectedPlanes()
+        {
+            // A finds 10% of 5 planes, which rounds to none. B's radar shows it all 10.
+            var result = SingleSortie(Wing(10), Wing(5), new CombatConfiguration(0, 0, 0, 1));
+
+            Assert.Equal((0, 10), (result.DetectedByA, result.DetectedByB));
+            Assert.Equal(0, result.DamageToB);
+            Assert.Equal(2.5, result.DamageToA, 9);
+        }
+
         [Theory]
         [InlineData(1, 0, 1.5, 5)]
         [InlineData(0, 1, 5, 1.5)]

@@ -52,6 +52,32 @@ namespace AirCombatSimulator.Tests
         }
 
         [Fact]
+        public async Task TheStatusNamesAWingThatDetectsNobody()
+        {
+            await RunForm((form, _) =>
+            {
+                var a = Find<Control>(form, "WingA");
+                var b = Find<Control>(form, "WingB");
+                var run = Find<Button>(form, "Run");
+                var status = Find<Label>(form, "Status");
+                Find<TextBox>(a, "Planes").Text = "7";
+                Find<TextBox>(b, "Planes").Text = "7";
+                run.PerformClick();
+                Assert.Contains("Neither wing detects", status.Text);
+
+                Find<TextBox>(b, "Radar").Text = "1";
+                run.PerformClick();
+                Assert.Contains("Wing A detects no enemy plane", status.Text);
+                Assert.Equal("0", Find<Label>(b, "Damage").Text);
+
+                Find<TextBox>(a, "Planes").Text = "8";
+                run.PerformClick();
+                Assert.DoesNotContain("detects", status.Text);
+                return Task.CompletedTask;
+            });
+        }
+
+        [Fact]
         public async Task SavedDesignsAreSharedAndInvalidEditsDoNotOverwriteThem()
         {
             await RunForm((form, data) =>
