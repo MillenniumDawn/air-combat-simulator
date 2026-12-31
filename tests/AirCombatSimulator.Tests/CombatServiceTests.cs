@@ -214,6 +214,24 @@ namespace AirCombatSimulator.Tests
         }
 
         [Theory]
+        [InlineData(nameof(Defines.CombatDamageStatMultiplier), -1)]
+        [InlineData(nameof(Defines.BiggestAgilityFactorDiff), 0.5)]
+        [InlineData(nameof(Defines.SpeedFactorDiff), 0.5)]
+        [InlineData(nameof(Defines.AirWingMaxSpeed), 0)]
+        [InlineData(nameof(Defines.AirWingMaxSpeed), double.NaN)]
+        [InlineData(nameof(Defines.AirWingMaxSpeed), double.PositiveInfinity)]
+        public void ASettingTheFormulasCannotUseIsNamed(string key, double value)
+        {
+            var defines = TestDefines();
+            typeof(Defines).GetProperty(key)!.SetValue(defines, value);
+
+            var error = Assert.Throws<InvalidOperationException>(
+                () => new CombatService(defines).Simulate(Wing(10), Wing(10), NoSupport, 1));
+
+            Assert.StartsWith(key, error.Message);
+        }
+
+        [Theory]
         [InlineData(1)]
         [InlineData(1000)]
         [InlineData(int.MaxValue)]

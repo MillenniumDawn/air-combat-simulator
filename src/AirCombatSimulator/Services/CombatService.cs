@@ -21,11 +21,7 @@ namespace AirCombatSimulator.Services
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sorties);
             ValidateWing(a, configuration.DetectChanceFromLandA, configuration.RadarCoverageA);
             ValidateWing(b, configuration.DetectChanceFromLandB, configuration.RadarCoverageB);
-            if (defines.DetectChanceFromAircraftsEffectiveCount <= 0 ||
-                !double.IsFinite(defines.AirWingMaxSpeed) || defines.AirWingMaxSpeed <= 0)
-            {
-                throw new InvalidOperationException("Check AirWingMaxSpeed and DetectChanceFromAircraftsEffectiveCount in defines.txt. Both must be positive.");
-            }
+            if (defines.DescribeInvalidValues() is { Length: > 0 } invalid) throw new InvalidOperationException(invalid);
 
             var damageByA = CalculateDamageForWing(a, b, configuration.DetectChanceFromLandA, configuration.RadarCoverageA);
             var damageByB = CalculateDamageForWing(b, a, configuration.DetectChanceFromLandB, configuration.RadarCoverageB);
