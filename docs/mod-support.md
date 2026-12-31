@@ -63,7 +63,7 @@ accepts `BaseDamageMultiplier` too.
 | `DetectChanceFromOccupation` | `DETECT_CHANCE_FROM_OCCUPATION` | |
 | `DetectChanceFromRadars` | `DETECT_CHANCE_FROM_RADARS` | |
 | `DetectChanceFromAircrafts` | `DETECT_CHANCE_FROM_AIRCRAFTS` | |
-| `DetectChanceFromAircraftsEffectiveCount` | `DETECT_CHANCE_FROM_AIRCRAFTS_EFFECTIVE_COUNT` | Must be a positive whole number. |
+| `DetectChanceFromAircraftsEffectiveCount` | `DETECT_CHANCE_FROM_AIRCRAFTS_EFFECTIVE_COUNT` | Planes beyond this number add no detection. Must be a positive whole number. |
 | `BaseDamageMultuplier` | None | Scales all damage before dividing by the target's defense. Keep `0.01` unless you calibrate against in-game losses. |
 | `AirWingMaxStatsAgility` | `AIR_WING_MAX_STATS_AGILITY` | Saved, but not used yet. |
 | `DefaultCarrierFactor` | None | Saved, but not used yet. |
