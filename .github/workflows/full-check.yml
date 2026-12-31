@@ -1,0 +1,141 @@
+---
+# Temporary. Runs the app with all open fixes in their latest versions on real Windows machines.
+name: Full check (temporary)
+
+"on":
+  push:
+    branches: ["chore/check-all-fixes"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-check
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
+        with:
+          dotnet-version: 10.0.405
+      - run: bash .github/full-check/package.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: win-x64
+          path: dist/win-x64
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: win-arm64
+          path: dist/win-arm64
+
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-2022, windows-11-arm, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
+        with:
+          dotnet-version: 10.0.405
+      - run: dotnet build AirCombatSimulator.slnx -c Release -warnaserror
+      - run: dotnet test AirCombatSimulator.slnx -c Release --no-build
+
+  app:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+          - os: windows-2022
+            rid: win-x64
+          - os: windows-11-arm
+            rid: win-arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      SMALL_DISK: S:\
+      OLD_EXE: ${{ github.workspace }}\apps\release\AirCombatUI.exe
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: ${{ matrix.rid }}
+          path: apps
+      - name: Get the script that prints the pictures
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          path: check
+          persist-credentials: false
+          sparse-checkout: .github/full-check
+      - name: Get the planes of Millennium Dawn
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: MillenniumDawn/Millennium-Dawn
+          ref: c165d23d0d66edb3781317aa9b00436aaf0a7c8e
+          path: mod
+          persist-credentials: false
+          sparse-checkout: |
+            common/units/equipment
+            common/scripted_effects
+            common/national_focus
+            common/decisions
+            history/countries
+            events
+      - name: Make a small disk
+        shell: powershell
+        run: |
+          @"
+          create vdisk file="$env:RUNNER_TEMP\small.vhd" maximum=120 type=fixed
+          select vdisk file="$env:RUNNER_TEMP\small.vhd"
+          attach vdisk
+          create partition primary
+          format fs=ntfs quick label=small
+          assign letter=S
+          "@ | Set-Content -Encoding ascii "$env:RUNNER_TEMP\small.txt"
+          diskpart /s "$env:RUNNER_TEMP\small.txt"
+          Get-Volume -DriveLetter S
+      - name: The app with all fixes
+        if: ${{ !cancelled() }}
+        env:
+          BORDERS: "1"
+          ROUNDS: "3"
+        run: >-
+          & apps\driver\drive.exe new "$pwd\apps\fixed\AirCombatUI.exe" "$pwd\mod" "$pwd\shots\new"
+          welcome first results reader saving wheel windows atonce locked denied settings disk killed import lists upgrade scaling
+      - name: German settings
+        if: ${{ !cancelled() }}
+        shell: powershell
+        run: |
+          Set-Culture de-DE
+          & apps\driver\drive.exe new "$pwd\apps\fixed\AirCombatUI.exe" "$pwd\mod" "$pwd\shots\new" german
+          $result = $LASTEXITCODE
+          Set-Culture en-US
+          exit $result
+      - name: A lock file that stayed behind
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: '& apps\driver\drive.exe new "$pwd\apps\fixed\AirCombatUI.exe" "$pwd\mod" "$pwd\shots\new" lockfile'
+      - name: Pictures
+        if: ${{ !cancelled() }}
+        run: >-
+          & check\.github\full-check\print.ps1 new\first, new\about, new\tooltip, new\wheel-small, new\wheel-open, new\denied,
+          new\settings, new\settings-box, new\disk, new\folder-dialog, new\import, new\fight, new\german,
+          new\scaling-step-1-while-open-120, new\scaling-step-2-while-open-144, new\scaling-step-0-while-open-96,
+          new\scaling-step-1-at-the-start-120, new\scaling-step-2-at-the-start-144,
+          new\scaling-step-1-while-open-smallest-size-120, new\scaling-step-2-at-the-start-smallest-size-144
