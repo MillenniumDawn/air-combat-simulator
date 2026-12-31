@@ -90,6 +90,18 @@ namespace AirCombatSimulator.Tests
             Assert.Equal(truncated, File.ReadAllText(PlanesPath));
         }
 
+        [Fact]
+        public void TwoWindowsCannotUpdateTheSameFileAtOnce()
+        {
+            using (OpenService().BeginPlaneUpdate())
+            {
+                Assert.ThrowsAny<IOException>(() => OpenService().BeginPlaneUpdate());
+            }
+
+            using var next = OpenService().BeginPlaneUpdate();
+            Assert.True(next.CanWrite);
+        }
+
         public void Dispose()
         {
             File.Delete(DefinesPath);

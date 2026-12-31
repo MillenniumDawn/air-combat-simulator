@@ -1,6 +1,7 @@
 #if WINDOWS
 using System.Globalization;
 using AirCombatSimulator.Data;
+using AirCombatSimulator.Models;
 using AirCombatUI;
 
 namespace AirCombatSimulator.Tests
@@ -89,6 +90,57 @@ namespace AirCombatSimulator.Tests
                 nameB.Clear();
                 save.PerformClick();
                 Assert.Empty(data.GetPlanes());
+                return Task.CompletedTask;
+            });
+        }
+
+        [Fact]
+        public async Task ASaveKeepsWhatAnotherWindowSaved()
+        {
+            await RunForm((form, data) =>
+            {
+                var name = Find<TextBox>(Find<Control>(form, "WingA"), "Name");
+                var save = Find<Button>(form, "Save");
+                void SaveInAnotherWindow(string design) =>
+                    data.SavePlanes([.. data.GetPlanes(), new Plane(design, 1, 2, 3, 4)]);
+                string[] Saved() => [.. data.GetPlanes().Select(plane => plane.Name)];
+
+                name.Text = "First";
+                save.PerformClick();
+                SaveInAnotherWindow("Second");
+                name.Text = "Third";
+                save.PerformClick();
+                Assert.Equal(["First", "Second", "Third"], Saved());
+
+                Find<Button>(form, "Delete").PerformClick();
+                SaveInAnotherWindow("Fourth");
+                save.PerformClick();
+                Assert.Equal(["First", "Second", "Fourth"], Saved());
+
+                var emptyMod = Directory.CreateTempSubdirectory();
+                Directory.CreateDirectory(Path.Combine(emptyMod.FullName, "common", "units", "equipment"));
+                SaveInAnotherWindow("Fifth");
+                form.ImportPlanes(emptyMod.FullName);
+                emptyMod.Delete(recursive: true);
+                Assert.Equal(["First", "Second", "Fourth", "Fifth"], Saved());
+                return Task.CompletedTask;
+            });
+        }
+
+        [Theory]
+        [InlineData("null")]
+        [InlineData("[null]")]
+        [InlineData("[{")]
+        public async Task ASaveLeavesAFileSomebodyBrokeAlone(string broken)
+        {
+            await RunForm((form, _) =>
+            {
+                var path = Path.Combine(directory.FullName, "planes.txt");
+                File.WriteAllText(path, broken);
+                Find<TextBox>(Find<Control>(form, "WingA"), "Name").Text = "New";
+                Find<Button>(form, "Save").PerformClick();
+                Assert.Contains("Could not save", Find<Label>(form, "Status").Text);
+                Assert.Equal(broken, File.ReadAllText(path));
                 return Task.CompletedTask;
             });
         }

@@ -9,6 +9,11 @@ namespace AirCombatSimulator.Data
         private readonly string definesPath;
         private readonly string planesPath;
 
+        // Hold this across the whole read, edit and save so two windows cannot both
+        // start with the same old list. A busy file reports an IO error to the caller.
+        public FileStream BeginPlaneUpdate() =>
+            new(planesPath + ".lock", FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+
         public DataService() : this(AppContext.BaseDirectory)
         {
         }
