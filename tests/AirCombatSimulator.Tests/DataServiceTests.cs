@@ -81,6 +81,33 @@ namespace AirCombatSimulator.Tests
         }
 
         [Fact]
+        public void ASaveDoesNotTouchAnExistingTemporaryFile()
+        {
+            var other = PlanesPath + ".tmp";
+            File.WriteAllText(other, "another save");
+
+            OpenService().SavePlanes([new Plane("Saved", 1, 2, 3, 4)]);
+
+            Assert.Equal("another save", File.ReadAllText(other));
+            Assert.Equal("Saved", Assert.Single(OpenService().GetPlanes()).Name);
+            File.Delete(other);
+        }
+
+        [Fact]
+        public void AFailedSaveKeepsTheSavedPlanes()
+        {
+            OpenService().SavePlanes([new Plane("Kept", 1, 2, 3, 4)]);
+            // A folder in the way fails the write, as a full disk would.
+            var inTheWay = Directory.CreateDirectory(PlanesPath + ".tmp");
+
+            var error = Record.Exception(() => OpenService().SavePlanes([]));
+            Assert.True(error is IOException or UnauthorizedAccessException);
+
+            Assert.Equal("Kept", Assert.Single(OpenService().GetPlanes()).Name);
+            inTheWay.Delete();
+        }
+
+        [Fact]
         public void TruncatedPlaneDataIsNotTreatedAsAnEmptyList()
         {
             const string truncated = """[{"Name":"Alpha"}""";

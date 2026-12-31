@@ -66,6 +66,12 @@ namespace AirCombatSimulator.Tests
                 save.PerformClick();
                 Assert.Equal(600, Assert.Single(data.GetPlanes()).Speed);
 
+                using (File.OpenRead(Path.Combine(directory.FullName, "planes.txt")))
+                {
+                    save.PerformClick();
+                    Assert.Contains("planes.txt can be written", Find<Label>(form, "Status").Text);
+                }
+
                 var countB = Find<TextBox>(b, "Planes");
                 countB.Text = "75";
                 Find<ComboBox>(b, "SavedDesigns").SelectedIndex = 1;
