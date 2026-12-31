@@ -6,14 +6,14 @@ namespace AirCombatUI
     internal sealed class WingEditor : TableLayoutPanel
     {
         private readonly ComboBox designs = new() { DropDownStyle = ComboBoxStyle.DropDownList };
-        private readonly TextBox name = new() { PlaceholderText = "Optional" };
-        private readonly TextBox count = new() { Text = "100" };
-        private readonly TextBox attack = new() { Text = "10" };
-        private readonly TextBox defense = new() { Text = "4" };
-        private readonly TextBox speed = new() { Text = "500" };
-        private readonly TextBox agility = new() { Text = "100" };
-        private readonly TextBox occupation = new() { Text = "0" };
-        private readonly TextBox radar = new() { Text = "0" };
+        private readonly Field name = new() { PlaceholderText = "Optional" };
+        private readonly Field count = new() { Text = "100" };
+        private readonly Field attack = new() { Text = "10" };
+        private readonly Field defense = new() { Text = "4" };
+        private readonly Field speed = new() { Text = "500" };
+        private readonly Field agility = new() { Text = "100" };
+        private readonly Field occupation = new() { Text = "0" };
+        private readonly Field radar = new() { Text = "0" };
         private readonly Label damage = new() { AutoSize = true, Text = "–" };
         private readonly ToolTip fullDamage = new();
         private IReadOnlyList<Plane> planes = [];

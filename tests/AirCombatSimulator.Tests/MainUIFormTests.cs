@@ -315,6 +315,44 @@ namespace AirCombatSimulator.Tests
             File.Delete(Path.Combine(directory.FullName, "planes.txt"));
             directory.Delete();
         }
+
+        [Fact]
+        public async Task EveryFieldDrawsItsBorderAgainWhenItGetsANewTheme()
+        {
+            await RunForm((form, _) =>
+            {
+                TextBox[] fields =
+                [
+                    .. Find<Control>(form, "WingA").Controls.OfType<TextBox>(),
+                    .. Find<Control>(form, "WingB").Controls.OfType<TextBox>(),
+                    Find<TextBox>(form, "Sorties")
+                ];
+                Assert.Equal(17, fields.Length);
+                Assert.All(fields, field =>
+                {
+                    var window = new WatchedWindow();
+                    window.AssignHandle(field.Handle);
+                    const int themeChanged = 0x031A;
+                    var message = Message.Create(field.Handle, themeChanged, 0, 0);
+                    window.DefWndProc(ref message);
+                    window.ReleaseHandle();
+                    Assert.True(window.DrewBorder, field.AccessibleName);
+                });
+                return Task.CompletedTask;
+            });
+        }
+
+        private sealed class WatchedWindow : NativeWindow
+        {
+            internal bool DrewBorder { get; private set; }
+
+            protected override void WndProc(ref Message m)
+            {
+                const int drawBorder = 0x0085;
+                if (m.Msg == drawBorder) DrewBorder = true;
+                base.WndProc(ref m);
+            }
+        }
     }
 }
 #endif
