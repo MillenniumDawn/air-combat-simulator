@@ -2,7 +2,8 @@ using AirCombatSimulator.Models;
 
 namespace AirCombatSimulator.Mod
 {
-    public sealed record ModPlaneImport(List<Plane> Planes, List<Plane> Designs);
+    /// <param name="LeftOut">Names of the designs without speed, agility or defense, which can't be compared.</param>
+    public sealed record ModPlaneImport(List<Plane> Planes, List<Plane> Designs, List<string> LeftOut);
 
     /// <summary>
     /// Reads plane stats from a mod folder (Millennium Dawn layout). Two kinds come out:
@@ -44,6 +45,7 @@ namespace AirCombatSimulator.Mod
                 .ToList();
 
             var designs = new List<Plane>();
+            var leftOut = new List<string>();
             var names = new HashSet<string>(StringComparer.Ordinal);
             foreach (var variant in ReadVariants(modRoot))
             {
@@ -70,9 +72,14 @@ namespace AirCombatSimulator.Mod
                 {
                     designs.Add(plane);
                 }
+                else
+                {
+                    leftOut.Add(name);
+                }
             }
             designs.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
-            return new ModPlaneImport(planes, designs);
+            leftOut.Sort(StringComparer.Ordinal);
+            return new ModPlaneImport(planes, designs, leftOut);
         }
 
         private static Plane ToPlane(string name, Func<string, double> stat) =>

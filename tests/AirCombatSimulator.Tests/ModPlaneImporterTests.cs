@@ -217,6 +217,21 @@ namespace AirCombatSimulator.Tests
         }
 
         [Fact]
+        public void NamesTheDesignsItLeavesOut()
+        {
+            WriteMod();
+            // Without an engine the airframe has no speed.
+            Write("history/countries/TST - Test.txt", """
+                create_equipment_variant = { name = "Glider" type = plane_airframe_1 modules = { engine_type_slot = empty } }
+                """);
+
+            var import = ModPlaneImporter.Import(mod.FullName);
+
+            Assert.Empty(import.Designs);
+            Assert.Equal(["Glider"], import.LeftOut);
+        }
+
+        [Fact]
         public void RejectsAFolderThatIsNotAMod()
         {
             Assert.Throws<DirectoryNotFoundException>(() => ModPlaneImporter.Import(mod.FullName));

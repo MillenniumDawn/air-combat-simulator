@@ -190,8 +190,12 @@ namespace AirCombatSimulator.Tests
                     equipments = {
                         jet = { interface_category = interface_category_air maximum_speed = 900 air_agility = 40 air_attack = 20 air_defence = 50 }
                         Example = { interface_category = interface_category_air maximum_speed = 1 air_agility = 1 air_attack = 1 air_defence = 1 }
+                        balloon = { interface_category = interface_category_air maximum_speed = 1 air_defence = 1 }
                     }
                     """);
+                var countries = Directory.CreateDirectory(Path.Combine(mod.FullName, "history", "countries"));
+                File.WriteAllLines(Path.Combine(countries.FullName, "TST.txt"), Enumerable.Range(1, 11).Select(i =>
+                    $"create_equipment_variant = {{ name = \"Balloon {i:00}\" type = balloon modules = {{ }} }}"));
                 await RunForm((form, data) =>
                 {
                     var a = Find<Control>(form, "WingA");
@@ -205,7 +209,9 @@ namespace AirCombatSimulator.Tests
                     Assert.Equal(["Example", "jet"], saved.Select(plane => plane.Name));
                     Assert.Equal(600, saved[0].Speed);
                     Assert.Equal(900, saved[1].Speed);
-                    Assert.Contains("Added 1 of 2", Find<Label>(form, "Status").Text);
+                    var status = Find<Label>(form, "Status").Text;
+                    Assert.Contains("Added 1 of 13", status);
+                    Assert.EndsWith("Balloon 09, Balloon 10, …", status);
 
                     // The import saves the list, so no deletion is left to save.
                     Find<Button>(form, "Delete").PerformClick();

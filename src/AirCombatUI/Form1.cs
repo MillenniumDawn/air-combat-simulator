@@ -145,8 +145,14 @@ namespace AirCombatUI
                 planes = updated;
                 removed.Clear();
                 RefreshDesigns();
-                int total = import.Planes.Count + import.Designs.Count;
-                SetStatus($"Added {added.Count} of {total} planes from the mod. Designer variants are estimates.");
+                int total = import.Planes.Count + import.Designs.Count + import.LeftOut.Count;
+                var message = $"Added {added.Count} of {total} planes from the mod. Designer variants are estimates.";
+                if (import.LeftOut.Count > 0)
+                {
+                    message += $" Left out {import.LeftOut.Count} with an estimated speed, agility or defense of zero or less: ";
+                    message += string.Join(", ", import.LeftOut.Take(10)) + (import.LeftOut.Count > 10 ? ", …" : ".");
+                }
+                SetStatus(message);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException
                 or InvalidDataException or InvalidOperationException)
