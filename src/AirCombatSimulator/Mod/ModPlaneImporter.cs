@@ -53,7 +53,7 @@ namespace AirCombatSimulator.Mod
                     continue;
                 }
 
-                var parts = moduleBlock.Children
+                var parts = WithInherited(moduleBlock, DefaultModules(airframe, equipment))
                     .Select(slot => slot.Value != null && modules.TryGetValue(slot.Value, out var module) ? module : null)
                     .OfType<ScriptNode>()
                     .ToList();
@@ -144,7 +144,7 @@ namespace AirCombatSimulator.Mod
         // An equipment's own stat, or its archetype's when it writes none.
         private static double Stat(ScriptNode node, string id, Dictionary<string, ScriptNode> equipment)
         {
-            for (var current = node; current != null; current = Archetype(current, equipment))
+            foreach (var current in Ancestors(node, equipment))
             {
                 if (current.NumberOf(id) is double value) return value;
             }
@@ -153,11 +153,21 @@ namespace AirCombatSimulator.Mod
 
         private static bool IsAir(ScriptNode node, Dictionary<string, ScriptNode> equipment)
         {
-            for (var current = node; current != null; current = Archetype(current, equipment))
+            foreach (var current in Ancestors(node, equipment))
             {
                 if (current.ValueOf("interface_category") == "interface_category_air") return true;
             }
             return false;
+        }
+
+        private static IEnumerable<ScriptNode> Ancestors(ScriptNode node, Dictionary<string, ScriptNode> equipment)
+        {
+            // There can be at most one synthetic airframe plus one visit per definition.
+            int remaining = equipment.Count;
+            for (var current = node; current != null && remaining-- >= 0; current = Archetype(current, equipment))
+            {
+                yield return current;
+            }
         }
 
         private static ScriptNode? Archetype(ScriptNode node, Dictionary<string, ScriptNode> equipment)
@@ -206,8 +216,44 @@ namespace AirCombatSimulator.Mod
                 .Where(text => text.Contains(VariantBlock, StringComparison.Ordinal))
                 .SelectMany(text => VariantsIn(ScriptNode.Parse(text)));
 
-        private static IEnumerable<ScriptNode> VariantsIn(ScriptNode node) =>
-            node.Key == VariantBlock ? [node] : node.Children.SelectMany(VariantsIn);
+        // A variant takes over the modules and upgrades it doesn't list from its parent_version. The game
+        // counts a country's variants of a type from 1, and here a file stands for a country.
+        private static IEnumerable<ScriptNode> VariantsIn(ScriptNode file)
+        {
+            var versions = new Dictionary<string, List<ScriptNode>>(StringComparer.Ordinal);
+            foreach (var variant in FindVariants(file))
+            {
+                var type = variant.ValueOf("type") ?? "";
+                if (!versions.TryGetValue(type, out var known)) versions[type] = known = [];
+                var parent = known.ElementAtOrDefault((int)(variant.NumberOf("parent_version") ?? 0) - 1);
+                var complete = new ScriptNode(variant.Key, null,
+                [
+                    new("modules", null, WithInherited(variant.First("modules"), parent?.First("modules"))),
+                    new("upgrades", null, WithInherited(variant.First("upgrades"), parent?.First("upgrades"))),
+                    .. variant.Children
+                ]);
+                known.Add(complete);
+                // A variant that lists no modules is of a plane with fixed stats.
+                if (variant.First("modules") != null) yield return complete;
+            }
+        }
+
+        private static IEnumerable<ScriptNode> FindVariants(ScriptNode node) =>
+            node.Key == VariantBlock ? [node] : node.Children.SelectMany(FindVariants);
+
+        // The entries of a block, and those of its parent's block that it doesn't list.
+        private static List<ScriptNode> WithInherited(ScriptNode? own, ScriptNode? parent) =>
+            [.. own?.Children ?? [], .. parent?.Children.Where(entry => own?.First(entry.Key) == null) ?? []];
+
+        // What the first version of an airframe starts with, from the airframe or its archetype.
+        private static ScriptNode? DefaultModules(ScriptNode airframe, Dictionary<string, ScriptNode> equipment)
+        {
+            foreach (var current in Ancestors(airframe, equipment))
+            {
+                if (current.First("default_modules") is ScriptNode modules) return modules;
+            }
+            return null;
+        }
 
         // The .txt files of a folder, in the order the game loads them. None if there is no such folder.
         private static IEnumerable<string> ReadFiles(string dir) => Directory.Exists(dir)
