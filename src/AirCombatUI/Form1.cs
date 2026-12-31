@@ -11,7 +11,8 @@ namespace AirCombatUI
         private readonly CombatService combatService;
         private readonly DataService dataService;
         private List<Plane> planes;
-        private bool pendingRemoval;
+        // Designs deleted here since the last save.
+        private readonly HashSet<string> removed = new(StringComparer.Ordinal);
 
         public MainUIForm() : this(new DataService())
         {
@@ -20,11 +21,7 @@ namespace AirCombatUI
         public MainUIForm(DataService dataService)
         {
             this.dataService = dataService;
-            planes = dataService.GetPlanes();
-            if (planes.Any(plane => plane == null || string.IsNullOrWhiteSpace(plane.Name)))
-            {
-                throw new InvalidDataException("Each design in planes.txt needs a name.");
-            }
+            planes = ReadPlanes();
             combatService = new CombatService(dataService.GetDefines());
             InitializeComponent();
             RefreshDesigns();
@@ -59,7 +56,19 @@ namespace AirCombatUI
         private void SetStatus(string message, bool error = false)
         {
             status.ForeColor = error ? Color.Firebrick : Navy;
-            status.Text = pendingRemoval ? $"{message}   /   Save designs to keep deletions." : message;
+            status.Text = removed.Count > 0 ? $"{message}   /   Save designs to keep deletions." : message;
+        }
+
+        // Every save starts from what planes.txt holds by then, since another window may have changed it.
+        private List<Plane> ReadPlanes()
+        {
+            var saved = dataService.GetPlanes();
+            if (saved.Any(plane => plane == null || string.IsNullOrWhiteSpace(plane.Name)))
+            {
+                throw new InvalidDataException("Each design in planes.txt needs a name.");
+            }
+            saved.RemoveAll(plane => removed.Contains(plane.Name));
+            return saved;
         }
 
         private void RefreshDesigns()
@@ -72,7 +81,8 @@ namespace AirCombatUI
         {
             try
             {
-                var updated = new List<Plane>(planes);
+                using var update = dataService.BeginPlaneUpdate();
+                var updated = ReadPlanes();
                 var named = 0;
                 foreach (var editor in new[] { wingA, wingB })
                 {
@@ -89,7 +99,7 @@ namespace AirCombatUI
                     SetStatus("Use different names or leave one name blank to save only one design.", error: true);
                     return;
                 }
-                if (named == 0 && !pendingRemoval)
+                if (named == 0 && removed.Count == 0)
                 {
                     SetStatus("Enter a name for at least one design before saving.", error: true);
                     return;
@@ -97,11 +107,12 @@ namespace AirCombatUI
 
                 dataService.SavePlanes(updated);
                 planes = updated;
-                pendingRemoval = false;
+                removed.Clear();
                 RefreshDesigns();
                 SetStatus("Designs saved. Load them from either wing.");
             }
-            catch (Exception ex) when (ex is FormatException or IOException or UnauthorizedAccessException or JsonException)
+            catch (Exception ex) when (ex is FormatException or IOException or UnauthorizedAccessException or JsonException
+                or InvalidDataException or InvalidOperationException)
             {
                 SetStatus($"Could not save designs. {ex.Message}", error: true);
             }
@@ -124,18 +135,20 @@ namespace AirCombatUI
             try
             {
                 var import = ModPlaneImporter.Import(modFolder);
-                var updated = new List<Plane>(planes);
-                var names = new HashSet<string>(planes.Select(plane => plane.Name), StringComparer.Ordinal);
+                using var update = dataService.BeginPlaneUpdate();
+                var updated = ReadPlanes();
+                var names = new HashSet<string>(updated.Select(plane => plane.Name), StringComparer.Ordinal);
                 var added = import.Planes.Concat(import.Designs).Where(plane => names.Add(plane.Name)).ToList();
                 updated.AddRange(added);
                 dataService.SavePlanes(updated);
                 planes = updated;
-                pendingRemoval = false;
+                removed.Clear();
                 RefreshDesigns();
                 int total = import.Planes.Count + import.Designs.Count;
                 SetStatus($"Added {added.Count} of {total} planes from the mod. Designer variants are estimates.");
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException
+                or InvalidDataException or InvalidOperationException)
             {
                 SetStatus($"Could not import planes. {ex.Message}", error: true);
             }
@@ -152,12 +165,19 @@ namespace AirCombatUI
                 return;
             }
 
-            var removed = planes.RemoveAll(plane => plane.Name == a || plane.Name == b);
-            pendingRemoval = true;
-            if (removeA) wingA.ClearName();
-            if (removeB) wingB.ClearName();
+            int count = planes.RemoveAll(plane => plane.Name == a || plane.Name == b);
+            if (removeA)
+            {
+                removed.Add(a);
+                wingA.ClearName();
+            }
+            if (removeB)
+            {
+                removed.Add(b);
+                wingB.ClearName();
+            }
             RefreshDesigns();
-            SetStatus($"Removed {removed} {(removed == 1 ? "design" : "designs")} from the list.");
+            SetStatus($"Removed {count} {(count == 1 ? "design" : "designs")} from the list.");
         }
     }
 }
