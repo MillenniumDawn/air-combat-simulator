@@ -19,16 +19,42 @@ namespace AirCombatSimulator.Data
             planesPath = Path.Combine(appPath, "planes.txt");
         }
 
+        /// <summary>What the player should know about the settings that were read. Empty if all is fine.</summary>
+        public string SettingsWarning { get; private set; } = "";
+
         public Defines GetDefines()
         {
             if (File.Exists(definesPath))
             {
-                return Read<Defines>(definesPath);
+                var saved = Read<Defines>(definesPath);
+                SettingsWarning = saved.DescribeInvalidValues();
+                if (saved.UnknownKeys.Count > 0)
+                {
+                    SettingsWarning = $"Unknown keys in defines.txt are ignored: {string.Join(", ", saved.UnknownKeys.Keys)}. {SettingsWarning}";
+                }
+                return saved;
             }
 
+            SettingsWarning = "";
             var defines = new Defines();
-
-            File.WriteAllText(definesPath, JsonConvert.SerializeObject(defines));
+            var temporary = definesPath + "." + Path.GetRandomFileName();
+            try
+            {
+                // Only publish a complete file. Never replace settings created by another window.
+                try
+                {
+                    File.WriteAllText(temporary, JsonConvert.SerializeObject(defines));
+                    File.Move(temporary, definesPath);
+                }
+                finally
+                {
+                    File.Delete(temporary);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                SettingsWarning = $"The built-in settings are used, because defines.txt can't be created. {ex.Message}";
+            }
             return defines;
         }
 
@@ -41,8 +67,15 @@ namespace AirCombatSimulator.Data
 
         private static T Read<T>(string path)
         {
-            return JsonConvert.DeserializeObject<T>(File.ReadAllText(path))
-                ?? throw new InvalidOperationException($"No data found in {path}.");
+            try
+            {
+                return JsonConvert.DeserializeObject<T>(File.ReadAllText(path))
+                    ?? throw new InvalidOperationException($"No data found in {path}.");
+            }
+            catch (JsonException ex)
+            {
+                throw new JsonException($"Could not read {path}. {ex.Message}", ex);
+            }
         }
     }
 }

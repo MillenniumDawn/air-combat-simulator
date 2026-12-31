@@ -1,3 +1,4 @@
+using AirCombatSimulator.Configuration;
 using AirCombatSimulator.Data;
 using AirCombatSimulator.Models;
 using Newtonsoft.Json;
@@ -24,7 +25,9 @@ namespace AirCombatSimulator.Tests
             Assert.Equal(0.45, defines.BetterSpeedDamageIncrease);
             Assert.Equal(100, defines.DetectChanceFromAircraftsEffectiveCount);
             Assert.True(File.Exists(DefinesPath));
-            Assert.Equivalent(defines, OpenService().GetDefines());
+            var service = OpenService();
+            Assert.Equivalent(defines, service.GetDefines());
+            Assert.Empty(service.SettingsWarning);
         }
 
         [Fact]
@@ -47,6 +50,51 @@ namespace AirCombatSimulator.Tests
 
             Assert.Throws<InvalidOperationException>(() => OpenService().GetDefines());
             Assert.Equal("null", File.ReadAllText(DefinesPath));
+        }
+
+        [Fact]
+        public void AFolderThatCannotBeWrittenGetsTheBuiltInSettings()
+        {
+            // Creating the file fails here for everyone, unlike in a folder without write access.
+            var service = new DataService(Path.Combine(directory.FullName, "missing"));
+
+            Assert.Equivalent(new Defines(), service.GetDefines());
+            Assert.Contains("built-in settings", service.SettingsWarning);
+        }
+
+        [Fact]
+        public void AFailedSettingsMoveKeepsTheDestinationAndCleansUp()
+        {
+            Directory.CreateDirectory(DefinesPath);
+            var service = OpenService();
+            try
+            {
+                Assert.Equivalent(new Defines(), service.GetDefines());
+                Assert.Contains("built-in settings", service.SettingsWarning);
+                Assert.Empty(directory.GetFiles());
+            }
+            finally
+            {
+                Directory.Delete(DefinesPath);
+            }
+            service.GetDefines();
+            Assert.Empty(service.SettingsWarning);
+        }
+
+        [Fact]
+        public void MistakesInTheSettingsAreNamed()
+        {
+            File.WriteAllText(DefinesPath, """
+                { "AirWingMaxSpeeed": 800, "BaseDamageMultiplier": 0.02, "speedFactorDiff": 3, "AgilityDamageReduction": -1 }
+                """);
+            var service = OpenService();
+
+            var defines = service.GetDefines();
+
+            Assert.Equal("Unknown keys in defines.txt are ignored: AirWingMaxSpeeed. " +
+                "AgilityDamageReduction in defines.txt must be 0 or more.", service.SettingsWarning);
+            Assert.Equal(0.02, defines.BaseDamageMultuplier);
+            Assert.Equal(3, defines.SpeedFactorDiff);
         }
 
         [Fact]
@@ -86,7 +134,8 @@ namespace AirCombatSimulator.Tests
             const string truncated = """[{"Name":"Alpha"}""";
             File.WriteAllText(PlanesPath, truncated);
 
-            Assert.ThrowsAny<JsonException>(() => OpenService().GetPlanes());
+            var error = Assert.ThrowsAny<JsonException>(() => OpenService().GetPlanes());
+            Assert.Contains(PlanesPath, error.Message);
             Assert.Equal(truncated, File.ReadAllText(PlanesPath));
         }
 

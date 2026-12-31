@@ -62,7 +62,8 @@ the folder you extracted. With `dotnet run`, it's
   [Import planes from a mod](docs/mod-support.md#import-planes-from-a-mod).
 - `defines.txt` stores simulation settings. The app creates it on first launch
   and reads it on startup. It doesn't import settings from your mod folder or
-  overwrite an existing file.
+  overwrite an existing file. If it can't create the file, it uses the built-in
+  settings and says so.
 
 Back up these files before clearing the build directory or switching versions.
 To keep your designs, copy `planes.txt` to the new folder. To try new

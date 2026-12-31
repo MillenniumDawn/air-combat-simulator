@@ -45,9 +45,15 @@ grep -n 'NDefines\.NAir\.' common/defines/*.lua
 `defines.txt` is JSON. Use `.` for decimals. A key you leave out takes the
 built-in Millennium Dawn value, so for another mod keep every key.
 
+When the app starts, it names keys it doesn't know and values it can't use. No
+value can be negative. `AirWingMaxSpeed`, `BiggestAgilityFactorDiff`,
+`SpeedFactorDiff` and `DetectChanceFromAircraftsEffectiveCount` must be at
+least `1`. `BaseDamageMultuplier` is misspelled in saved files, so the app
+accepts `BaseDamageMultiplier` too.
+
 | `defines.txt` key | Game define in `NAir` | Notes |
 | --- | --- | --- |
-| `AirWingMaxSpeed` | `AIR_WING_MAX_STATS_SPEED` | Divides the top speed bonus. Must be positive. |
+| `AirWingMaxSpeed` | `AIR_WING_MAX_STATS_SPEED` | Divides the top speed bonus. |
 | `CombatDamageStatMultiplier` | `COMBAT_DAMAGE_STATS_MULTILPIER` | The game spells it this way. |
 | `BiggestAgilityFactorDiff` | `BIGGEST_AGILITY_FACTOR_DIFF` | Caps the agility penalty. |
 | `AgilityDamageReduction` | `COMBAT_BETTER_AGILITY_DAMAGE_REDUCTION` | |

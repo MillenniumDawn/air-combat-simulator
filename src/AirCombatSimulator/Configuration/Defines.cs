@@ -1,3 +1,5 @@
+using Newtonsoft.Json;
+
 namespace AirCombatSimulator.Configuration
 {
     /// <summary>
@@ -22,5 +24,35 @@ namespace AirCombatSimulator.Configuration
         public double BetterSpeedDamageIncrease { get; set; } = 0.45;
         public double SpeedFactorDiff { get; set; } = 3.5;
         public double SpeedDamageBonusFactor { get; set; } = 0.025;
+
+        /// <summary>Keys in the file that aren't settings, such as misspelled ones.</summary>
+        [JsonExtensionData]
+        internal Dictionary<string, object> UnknownKeys { get; } = [];
+
+        // The key in saved files is misspelled, so the right spelling works too.
+        [JsonProperty]
+        private double BaseDamageMultiplier { set => BaseDamageMultuplier = value; }
+
+        /// <summary>Names the settings whose value the formulas can't use. Empty if all are fine.</summary>
+        public string DescribeInvalidValues()
+        {
+            (string Key, double Value, double Minimum)[] settings =
+            [
+                (nameof(AirWingMaxSpeed), AirWingMaxSpeed, 1),
+                (nameof(CombatDamageStatMultiplier), CombatDamageStatMultiplier, 0),
+                (nameof(BiggestAgilityFactorDiff), BiggestAgilityFactorDiff, 1),
+                (nameof(BaseDamageMultuplier), BaseDamageMultuplier, 0),
+                (nameof(DetectChanceFromOccupation), DetectChanceFromOccupation, 0),
+                (nameof(DetectChanceFromRadars), DetectChanceFromRadars, 0),
+                (nameof(DetectChanceFromAircrafts), DetectChanceFromAircrafts, 0),
+                (nameof(DetectChanceFromAircraftsEffectiveCount), DetectChanceFromAircraftsEffectiveCount, 1),
+                (nameof(AgilityDamageReduction), AgilityDamageReduction, 0),
+                (nameof(BetterSpeedDamageIncrease), BetterSpeedDamageIncrease, 0),
+                (nameof(SpeedFactorDiff), SpeedFactorDiff, 1),
+                (nameof(SpeedDamageBonusFactor), SpeedDamageBonusFactor, 0)
+            ];
+            var invalid = settings.Where(setting => !double.IsFinite(setting.Value) || setting.Value < setting.Minimum);
+            return string.Join(' ', invalid.Select(setting => $"{setting.Key} in defines.txt must be {setting.Minimum} or more."));
+        }
     }
 }
