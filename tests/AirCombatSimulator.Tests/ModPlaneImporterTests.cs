@@ -177,6 +177,55 @@ namespace AirCombatSimulator.Tests
             Assert.Throws<DirectoryNotFoundException>(() => ModPlaneImporter.Import(mod.FullName));
         }
 
+        [Theory]
+        [InlineData("common/national_focus/focuses.txt")]
+        [InlineData("events/events.txt")]
+        [InlineData("common/decisions/decisions.txt")]
+        public void ReadsDesignsAPlayerGetsDuringTheGame(string file)
+        {
+            WriteMod();
+            Write("history/countries/TST - Test.txt", """
+                create_equipment_variant = { name = "Old Jet" type = plane_airframe_1 modules = { engine_type_slot = engine_1 } }
+                """);
+            Write(file, """
+                entry = {
+                    effect = {
+                        create_equipment_variant = { name = "New Jet" type = plane_airframe_1 modules = { engine_type_slot = engine_1 } }
+                        create_equipment_variant = { name = "Old Jet" type = fighter_airframe_1 modules = { engine_type_slot = engine_1 } }
+                    }
+                }
+                """);
+
+            var designs = ModPlaneImporter.Import(mod.FullName).Designs;
+
+            Assert.Equal(["New Jet", "Old Jet"], designs.Select(design => design.Name));
+            // The country history wins, so not the 80 of fighter_airframe_1.
+            Assert.Equal(40, designs[1].Defense);
+        }
+
+        [Fact]
+        public void ParsesOnlyTheBlocksWithAKey()
+        {
+            var root = ScriptNode.ParseBlocks("a = { x = { n = 1 } }\n# x = { n = 2 }\nx = { m = { } n = 3 } b = { n = 4 }", "x");
+
+            Assert.Equal(["x", "x"], root.Children.Select(n => n.Key));
+            Assert.Equal([1, 3], root.Children.Select(n => n.NumberOf("n")!.Value));
+        }
+
+        [Fact]
+        public void OnlyCompleteKeysOutsideStringsAndCommentsStartBlocks()
+        {
+            var root = ScriptNode.ParseBlocks("""
+                prefix_x = { n = 1 }
+                name = "x = { n = 2 }"
+                name = "#" x = { n = 3 } # x = { n = 4 }
+                x =
+                """, "x");
+
+            Assert.Equal(3, Assert.Single(root.Children).NumberOf("n"));
+            Assert.Throws<ArgumentException>(() => ScriptNode.ParseBlocks("x", ""));
+        }
+
         [Fact]
         public void ParsesQuotesCommentsOperatorsAndBareLists()
         {

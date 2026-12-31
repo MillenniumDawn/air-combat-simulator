@@ -19,6 +19,10 @@ namespace AirCombatSimulator.Mod
         // Variant stats are read as the plane flies air superiority, the mission air combat is about.
         private const string Mission = "air_superiority";
         private const string VariantBlock = "create_equipment_variant";
+        private static readonly byte[] VariantBytes = System.Text.Encoding.UTF8.GetBytes(VariantBlock);
+        // The country history comes first, so its designs win over later ones with the same name.
+        private static readonly string[] VariantFolders =
+            ["history/countries", "common/scripted_effects", "common/national_focus", "events", "common/decisions"];
 
         public static ModPlaneImport Import(string modRoot)
         {
@@ -198,20 +202,23 @@ namespace AirCombatSimulator.Mod
             }
         }
 
-        // Every create_equipment_variant in the country history and scripted effects, in file order.
+        // Every create_equipment_variant in these folders, in file order.
         private static IEnumerable<ScriptNode> ReadVariants(string modRoot) =>
-            ReadFiles(Path.Combine(modRoot, "history", "countries"))
-                .Concat(ReadFiles(Path.Combine(modRoot, "common", "scripted_effects")))
-                // Most of these files hold no variant, and parsing them is most of the import's time.
-                .Where(text => text.Contains(VariantBlock, StringComparison.Ordinal))
-                .SelectMany(text => VariantsIn(ScriptNode.Parse(text)));
+            VariantFolders
+                .SelectMany(folder => FilesIn(Path.Combine(modRoot, folder)))
+                // Most of these files hold no variant, and turning them all into text is slow.
+                .Where(path => File.ReadAllBytes(path).AsSpan().IndexOf(VariantBytes) >= 0)
+                .Select(File.ReadAllText)
+                .SelectMany(text => VariantsIn(ScriptNode.ParseBlocks(text, VariantBlock)));
 
         private static IEnumerable<ScriptNode> VariantsIn(ScriptNode node) =>
             node.Key == VariantBlock ? [node] : node.Children.SelectMany(VariantsIn);
 
+        private static IEnumerable<string> ReadFiles(string dir) => FilesIn(dir).Select(File.ReadAllText);
+
         // The .txt files of a folder, in the order the game loads them. None if there is no such folder.
-        private static IEnumerable<string> ReadFiles(string dir) => Directory.Exists(dir)
-            ? Directory.EnumerateFiles(dir, "*.txt").Order(StringComparer.Ordinal).Select(File.ReadAllText)
+        private static IEnumerable<string> FilesIn(string dir) => Directory.Exists(dir)
+            ? Directory.EnumerateFiles(dir, "*.txt").Order(StringComparer.Ordinal)
             : [];
 
         private static double Number(string? text) =>

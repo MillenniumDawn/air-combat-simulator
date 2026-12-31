@@ -118,8 +118,9 @@ It reads two kinds of plane:
 - **Planes with fixed stats**, such as Millennium Dawn's `AS_Fighter5`. They
   come from `common/units/equipment/` exactly as the file writes them, and are
   named by their equipment id.
-- **Plane designer variants** from `create_equipment_variant` in
-  `history/countries/` and `common/scripted_effects/`, such as `F-15C Eagle`.
+- **Plane designer variants** from `create_equipment_variant` in country
+  histories, scripted effects, focuses, events and decisions, such as
+  `F-15C Eagle`.
   These are estimates. Each stat is the airframe's value plus what the modules
   and upgrades add, times one plus their multipliers. Module stats that only
   apply to some missions count when the mission list includes
