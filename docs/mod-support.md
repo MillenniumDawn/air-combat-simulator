@@ -49,7 +49,7 @@ built-in Millennium Dawn value, so for another mod keep every key.
 | --- | --- | --- |
 | `AirWingMaxSpeed` | `AIR_WING_MAX_STATS_SPEED` | Divides the top speed bonus. Must be positive. |
 | `CombatDamageStatMultiplier` | `COMBAT_DAMAGE_STATS_MULTILPIER` | The game spells it this way. |
-| `BiggestAgilityFactorDiff` | `BIGGEST_AGILITY_FACTOR_DIFF` | Caps the agility penalty. |
+| `BiggestAgilityFactorDiff` | `BIGGEST_AGILITY_FACTOR_DIFF` | Caps the agility penalty. Damage never goes below zero. |
 | `AgilityDamageReduction` | `COMBAT_BETTER_AGILITY_DAMAGE_REDUCTION` | |
 | `SpeedFactorDiff` | `BIGGEST_SPEED_FACTOR_DIFF` | Caps the relative speed bonus. |
 | `BetterSpeedDamageIncrease` | `COMBAT_BETTER_SPEED_DAMAGE_INCREASE` | |
