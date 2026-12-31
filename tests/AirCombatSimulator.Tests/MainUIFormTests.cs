@@ -291,6 +291,8 @@ namespace AirCombatSimulator.Tests
             {
                 try
                 {
+                    // The app turns these on, and Windows treats an open list differently without them.
+                    Application.EnableVisualStyles();
                     var data = new DataService(directory.FullName);
                     using var form = new MainUIForm(data) { ShowInTaskbar = false, Opacity = 0 };
                     form.Shown += async (_, _) =>
@@ -307,6 +309,28 @@ namespace AirCombatSimulator.Tests
             thread.SetApartmentState(ApartmentState.STA);
             thread.Start();
             return finished.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        }
+
+        [Fact]
+        public async Task AnOpenListStaysOpenWhileYouMoveThroughTheDesigns()
+        {
+            await RunForm((form, _) =>
+            {
+                var a = Find<Control>(form, "WingA");
+                Find<TextBox>(a, "Name").Text = "First";
+                Find<TextBox>(Find<Control>(form, "WingB"), "Name").Text = "Second";
+                Find<Button>(form, "Save").PerformClick();
+                Find<Button>(form, "Run").PerformClick();
+                var designs = Find<ComboBox>(a, "SavedDesigns");
+                designs.DroppedDown = true;
+
+                designs.SelectedIndex = 2;
+
+                Assert.Equal("Second", Find<TextBox>(a, "Name").Text);
+                Assert.Equal("–", Find<Label>(a, "Damage").Text);
+                Assert.True(designs.DroppedDown);
+                return Task.CompletedTask;
+            });
         }
 
         public void Dispose()
