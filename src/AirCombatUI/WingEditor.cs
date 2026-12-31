@@ -15,6 +15,7 @@ namespace AirCombatUI
         private readonly TextBox occupation = new() { Text = "0" };
         private readonly TextBox radar = new() { Text = "0" };
         private readonly Label damage = new() { AutoSize = true, Text = "–" };
+        private readonly ToolTip fullDamage = new();
         private IReadOnlyList<Plane> planes = [];
 
         internal string DesignName => name.Text;
@@ -83,6 +84,7 @@ namespace AirCombatUI
             result.Controls.Add(damage, 1, 0);
             Controls.Add(result, 0, 9);
             SetColumnSpan(result, 2);
+            Disposed += (_, _) => fullDamage.Dispose();
             ResumeLayout(true);
         }
 
@@ -141,6 +143,13 @@ namespace AirCombatUI
 
         internal void ClearName() => name.Clear();
 
-        internal void ShowDamage(double? value) => damage.Text = value?.ToString("G10", CultureInfo.CurrentCulture) ?? "–";
+        // Four digits are enough to compare. The tooltip and the accessible name have the full number.
+        internal void ShowDamage(double? value)
+        {
+            damage.Text = value?.ToString(value is >= 1000 and < 1e9 ? "N0" : "G4", CultureInfo.CurrentCulture) ?? "–";
+            var full = value?.ToString("G10", CultureInfo.CurrentCulture);
+            damage.AccessibleName = $"Damage to {AccessibleName}: {full ?? "–"}";
+            fullDamage.SetToolTip(damage, full);
+        }
     }
 }

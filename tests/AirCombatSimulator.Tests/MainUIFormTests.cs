@@ -70,6 +70,15 @@ namespace AirCombatSimulator.Tests
                 // Each sortie: 100 planes * 10 attack * 0.3 * 0.01 = 3, divided by 8 and 4 defense.
                 Assert.Equal(0.75, double.Parse(damageA.Text, CultureInfo.CurrentCulture));
                 Assert.Equal(1.5, double.Parse(damageB.Text, CultureInfo.CurrentCulture));
+
+                defense.Text = "7";
+                run.PerformClick();
+                Assert.Equal(0.8571, double.Parse(damageA.Text, CultureInfo.CurrentCulture));
+                Assert.EndsWith("8571428571", damageA.AccessibleName);
+                Find<TextBox>(form, "Sorties").Text = "2000000";
+                run.PerformClick();
+                Assert.Equal(857143.ToString("N0", CultureInfo.CurrentCulture), damageA.Text);
+
                 Find<TextBox>(b, "Radar").Text = "NaN";
                 run.PerformClick();
                 Assert.Contains("Wing B Radar", status.Text);
