@@ -28,7 +28,7 @@ namespace AirCombatUI
         {
             if (double.TryParse(field.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out var value)
                 && double.IsFinite(value)) return value;
-            throw Invalid(field, "enter a finite number.");
+            throw Invalid(field, $"enter a number like {0.5.ToString(CultureInfo.CurrentCulture)}.");
         }
 
         private static FormatException Invalid(TextBox field, string message)

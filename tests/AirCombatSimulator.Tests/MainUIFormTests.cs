@@ -47,6 +47,11 @@ namespace AirCombatSimulator.Tests
                 Assert.Contains("Wing B Radar", status.Text);
                 Assert.Equal("–", damageA.Text);
                 Assert.Equal("–", damageB.Text);
+
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+                Find<TextBox>(b, "Radar").Text = "0.5";
+                run.PerformClick();
+                Assert.Equal("Wing B Radar: enter a number like 0,5.", status.Text);
                 return Task.CompletedTask;
             });
         }
