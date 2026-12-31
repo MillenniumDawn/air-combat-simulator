@@ -124,7 +124,9 @@ It reads two kinds of plane:
   and upgrades add, times one plus their multipliers. Module stats that only
   apply to some missions count when the mission list includes
   `air_superiority`. When several countries define a variant with the same
-  name, the first one found is kept.
+  name, the first one found is kept. A variant takes over the modules and
+  upgrades it doesn't list from its `parent_version`, which is looked up among
+  the variants of the same file.
 
 The estimate leaves out research bonuses, MIO and design company bonuses, the
 weight and thrust penalty to speed, and doctrines. Compare an imported design

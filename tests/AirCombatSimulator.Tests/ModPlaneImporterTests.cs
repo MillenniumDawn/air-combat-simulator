@@ -19,6 +19,7 @@ namespace AirCombatSimulator.Tests
                     is_archetype = yes
                     interface_category = interface_category_air
                     air_attack = 1
+                    default_modules = { engine_type_slot = engine_1 fixed_main_weapon_slot = empty }
                 }
                 plane_airframe_1 = {
                     archetype = plane_airframe
@@ -137,6 +138,50 @@ namespace AirCombatSimulator.Tests
             Assert.Equal(49.5, design.Agility);
             // Speed: (0 + 1000) x (1 + 2 levels x 0.02).
             Assert.Equal(1040, design.Speed);
+        }
+
+        [Fact]
+        public void CyclicArchetypesDoNotBlockTheRestOfTheImport()
+        {
+            WriteMod();
+            Write("common/units/equipment/cycle.txt", """
+                equipments = { a = { archetype = b } b = { archetype = a } }
+                """);
+
+            Assert.Equal("jet_fighter_1", Assert.Single(ModPlaneImporter.Import(mod.FullName).Planes).Name);
+        }
+
+        [Fact]
+        public void TakesOverThePartsOfTheParentVersion()
+        {
+            WriteMod();
+            Write("history/countries/AAA.txt", """
+                create_equipment_variant = {
+                    name = "A1"
+                    type = plane_airframe_1
+                    modules = { engine_type_slot = engine_1 fixed_main_weapon_slot = missiles_1 }
+                    upgrades = { engine_upgrade = 2 }
+                }
+                create_equipment_variant = {
+                    name = "A2"
+                    type = plane_airframe_1
+                    parent_version = 1
+                    modules = { fixed_main_weapon_slot = empty }
+                }
+                """);
+            // This file has no version 1, so the design starts from the default modules.
+            Write("history/countries/BBB.txt", """
+                create_equipment_variant = { name = "B1" type = plane_airframe_1 parent_version = 1 modules = { } }
+                """);
+
+            var designs = ModPlaneImporter.Import(mod.FullName).Designs;
+
+            Assert.Equal(["A1", "A2", "B1"], designs.Select(design => design.Name));
+            // The engine and both upgrade levels of A1 without its missiles: attack 1 x 1.2, defense 40 + 2 levels.
+            var second = designs[1];
+            Assert.Equal((1.2, 42, 45, 1040), (second.Attack, second.Defense, second.Agility, second.Speed));
+            var other = designs[2];
+            Assert.Equal((1, 40, 45, 1000), (other.Attack, other.Defense, other.Agility, other.Speed));
         }
 
         [Fact]
