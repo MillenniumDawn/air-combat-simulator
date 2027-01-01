@@ -236,6 +236,7 @@ namespace AirCombatSimulator.Tests
                 var countries = Directory.CreateDirectory(Path.Combine(mod.FullName, "history", "countries"));
                 File.WriteAllLines(Path.Combine(countries.FullName, "TST.txt"), Enumerable.Range(1, 11).Select(i =>
                     $"create_equipment_variant = {{ name = \"Balloon {i:00}\" type = balloon modules = {{ }} }}"));
+                File.WriteAllText(Path.Combine(directory.FullName, "planes.txt.lock"), "");
                 await RunForm((form, data) =>
                 {
                     var a = Find<Control>(form, "WingA");
@@ -337,6 +338,7 @@ namespace AirCombatSimulator.Tests
         {
             File.Delete(Path.Combine(directory.FullName, "defines.txt"));
             File.Delete(Path.Combine(directory.FullName, "planes.txt"));
+            File.Delete(Path.Combine(directory.FullName, "planes.txt.lock"));
             directory.Delete();
         }
 
