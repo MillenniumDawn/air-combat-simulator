@@ -39,7 +39,14 @@ namespace AirCombatUI
                 var result = combatService.Simulate(a.Wing, b.Wing, configuration, count);
                 wingA.ShowDamage(result.DamageToA);
                 wingB.ShowDamage(result.DamageToB);
-                SetStatus($"Total damage over {count:N0} {(count == 1 ? "sortie" : "sorties")}.");
+                var undetected = (result.DetectedByA, result.DetectedByB) switch
+                {
+                    (0, 0) => " Neither wing detects an enemy plane. Add planes, occupation or radar.",
+                    (0, _) => " Wing A detects no enemy plane.",
+                    (_, 0) => " Wing B detects no enemy plane.",
+                    _ => ""
+                };
+                SetStatus($"Total damage over {count:N0} {(count == 1 ? "sortie" : "sorties")}.{undetected}");
             }
             catch (Exception ex) when (ex is FormatException or ArgumentException or InvalidOperationException or OverflowException)
             {

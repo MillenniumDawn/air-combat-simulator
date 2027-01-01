@@ -41,7 +41,8 @@ tests](CONTRIBUTING.md#build-and-test) on Linux and macOS too.
    **Occupation** and **Radar** take fractions from `0` to `1`, not percentages.
 3. Change **Sorties** and run again. The results show total damage taken by
    each wing, not the number of planes lost. Each sortie starts with the same
-   plane counts.
+   plane counts. A small wing may detect no enemy plane and then deals no
+   damage. The line at the bottom says so.
 
 Names are optional. Plane and sortie counts must be positive whole numbers.
 Defense, speed and agility must be positive. Attack can be zero.
