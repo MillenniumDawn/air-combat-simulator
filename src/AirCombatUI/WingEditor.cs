@@ -45,6 +45,7 @@ namespace AirCombatUI
             designs.AccessibleName = $"{AccessibleName} saved designs";
             designs.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             designs.SelectedIndexChanged += LoadDesign;
+            designs.MouseWheel += ScrollWindow;
             Controls.Add(designs, 1, 0);
 
             AddField(0, 1, "Name", name);
@@ -121,6 +122,15 @@ namespace AirCombatUI
             defense.Text = plane.Defense.ToString(CultureInfo.CurrentCulture);
             speed.Text = plane.Speed.ToString(CultureInfo.CurrentCulture);
             agility.Text = plane.Agility.ToString(CultureInfo.CurrentCulture);
+        }
+
+        // The wheel over a closed list would load the next design over the stats typed here. It scrolls
+        // the window instead.
+        private void ScrollWindow(object? sender, MouseEventArgs e)
+        {
+            if (designs.DroppedDown || FindForm() is not Form form) return;
+            form.AutoScrollPosition = new Point(-form.AutoScrollPosition.X, -form.AutoScrollPosition.Y - e.Delta);
+            ((HandledMouseEventArgs)e).Handled = true;
         }
 
         internal Plane ReadPlane() => new(DesignName, Validator.Stat(attack, allowZero: true),
