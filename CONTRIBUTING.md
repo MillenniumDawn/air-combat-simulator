@@ -44,7 +44,8 @@ project, including the version, are in `Directory.Build.props`.
   their defaults. When changing a default, update `DataServiceTests.cs` and
   link to the exact revision of [Millennium Dawn's air defines][defines] you
   used. Don't rename a property, since it's a key in saved files. Give a new
-  one an initial value, because older files won't have it.
+  one an initial value, because older files won't have it, and a lowest value
+  in `DescribeInvalidValues`.
 - `src/AirCombatSimulator/Mod/` reads planes from a mod folder.
   `ScriptNode.cs` parses the script files and `ModPlaneImporter.cs` turns them
   into planes. Add cases to `ModPlaneImporterTests.cs`.

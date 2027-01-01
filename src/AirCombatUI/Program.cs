@@ -17,7 +17,7 @@ namespace AirCombatUI
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException
                 or InvalidOperationException or Newtonsoft.Json.JsonException)
             {
-                MessageBox.Show($"Check planes.txt and defines.txt in {AppContext.BaseDirectory}\n\n{ex.Message}",
+                MessageBox.Show($"{ex.Message}\n\nFix this, or rename the file in {AppContext.BaseDirectory} to start without it.",
                     "Could not open simulator data", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }

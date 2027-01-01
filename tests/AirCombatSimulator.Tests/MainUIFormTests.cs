@@ -224,6 +224,17 @@ namespace AirCombatSimulator.Tests
             }
         }
 
+        [Fact]
+        public async Task AMistakeInTheSettingsShowsWhenTheAppStarts()
+        {
+            File.WriteAllText(Path.Combine(directory.FullName, "defines.txt"), """{ "AirWingMaxSpeeed": 800 }""");
+            await RunForm((form, _) =>
+            {
+                Assert.Contains("AirWingMaxSpeeed", Find<Label>(form, "Status").Text);
+                return Task.CompletedTask;
+            });
+        }
+
         private static T Find<T>(Control parent, string name) where T : Control =>
             Assert.IsAssignableFrom<T>(Assert.Single(parent.Controls.Find(name, true)));
 

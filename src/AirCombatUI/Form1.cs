@@ -25,6 +25,7 @@ namespace AirCombatUI
             combatService = new CombatService(dataService.GetDefines());
             InitializeComponent();
             RefreshDesigns();
+            if (dataService.SettingsWarning.Length > 0) SetStatus(dataService.SettingsWarning, error: true);
         }
 
         private void RunComparison(object? sender, EventArgs e)
