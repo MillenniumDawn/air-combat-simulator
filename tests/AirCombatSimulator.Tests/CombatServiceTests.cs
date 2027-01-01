@@ -112,6 +112,19 @@ namespace AirCombatSimulator.Tests
             Assert.Equal(0, result.DamageToB, 9);
         }
 
+        [Fact]
+        public void AnAgilityPenaltyAboveTheDamageLeavesZeroDamage()
+        {
+            var defines = TestDefines();
+            defines.AgilityDamageReduction = 0.75;
+
+            var result = new CombatService(defines).Simulate(Wing(100, agility: 10), Wing(100, agility: 100), NoSupport, sorties: 1);
+
+            // The penalty is 100 base * 0.75 * 2 = 150.
+            Assert.Equal(0, result.DamageToB, 9);
+            Assert.Equal(50, result.DamageToA, 9);
+        }
+
         [Theory]
         [InlineData(600, 65.5)]
         [InlineData(800, 79)]

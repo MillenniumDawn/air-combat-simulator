@@ -73,7 +73,8 @@ namespace AirCombatSimulator.Services
                 speedBonus += CalculateAbsoluteSpeedBonus(a, baseDamage);
             }
 
-            return defines.BaseDamageMultuplier * (baseDamage - agilityPenalty + speedBonus) / b.Plane.Defense;
+            // A large agility gap can cost more than the whole damage. The game never goes below zero.
+            return Math.Max(0, defines.BaseDamageMultuplier * (baseDamage - agilityPenalty + speedBonus) / b.Plane.Defense);
         }
 
         private double CalculateAbsoluteSpeedBonus(AirWing a, double baseDamage)
