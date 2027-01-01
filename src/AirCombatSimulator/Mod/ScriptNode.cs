@@ -38,6 +38,39 @@ namespace AirCombatSimulator.Mod
             return new ScriptNode("", null, ParseBlock(tokens, ref position));
         }
 
+        /// <summary>
+        /// Parses only the blocks with this key, at any depth, and puts them into one node. For a large
+        /// file with few of them that is much faster than parsing all of it.
+        /// </summary>
+        public static ScriptNode ParseBlocks(string text, string key)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(key);
+            var blocks = new List<ScriptNode>();
+            for (int i = 0; i < text.Length; i++)
+            {
+                if (text[i] == '#')
+                {
+                    while (i < text.Length && text[i] != '\n') i++;
+                    continue;
+                }
+                if (text[i] == '"')
+                {
+                    while (++i < text.Length && text[i] != '"')
+                    {
+                        if (text[i] == '\\') i++;
+                    }
+                    continue;
+                }
+                if (text[i] != key[0] || !text.AsSpan(i).StartsWith(key, StringComparison.Ordinal)) continue;
+                if (i > 0 && !char.IsWhiteSpace(text[i - 1]) && text[i - 1] is not ('{' or '}' or '\uFEFF')) continue;
+                var tokens = Tokenize(text, i, oneBlock: true);
+                if (tokens is not [var name, "=", "{", ..] || name != key) continue;
+                int position = 0;
+                blocks.Add(ParseBlock(tokens, ref position)[0]);
+            }
+            return new ScriptNode("", null, blocks);
+        }
+
         private static List<ScriptNode> ParseBlock(List<string> tokens, ref int position)
         {
             var nodes = new List<ScriptNode>();
@@ -71,10 +104,10 @@ namespace AirCombatSimulator.Mod
 
         private static bool IsOperator(string token) => token is "=" or "<" or ">" or "<=" or ">=" or "!=";
 
-        private static List<string> Tokenize(string text)
+        private static List<string> Tokenize(string text, int start = 0, bool oneBlock = false)
         {
             var tokens = new List<string>();
-            int i = 0;
+            int i = start, depth = 0;
             while (i < text.Length)
             {
                 char c = text[i];
@@ -84,7 +117,14 @@ namespace AirCombatSimulator.Mod
                     while (i < text.Length && text[i] != '\n') i++;
                     continue;
                 }
-                if (c is '{' or '}') { tokens.Add(c.ToString()); i++; continue; }
+                if (c is '{' or '}')
+                {
+                    tokens.Add(c.ToString());
+                    i++;
+                    depth += c == '{' ? 1 : -1;
+                    if (oneBlock && depth <= 0) break;
+                    continue;
+                }
                 if (c is '=' or '<' or '>' or '!')
                 {
                     bool withEquals = i + 1 < text.Length && text[i + 1] == '=' && c != '=';
@@ -105,12 +145,12 @@ namespace AirCombatSimulator.Mod
                     tokens.Add(quoted.ToString());
                     continue;
                 }
-                int start = i;
+                int word = i;
                 while (i < text.Length && !char.IsWhiteSpace(text[i]) && text[i] is not ('{' or '}' or '=' or '<' or '>' or '!' or '#' or '"'))
                 {
                     i++;
                 }
-                tokens.Add(text[start..i]);
+                tokens.Add(text[word..i]);
             }
             return tokens;
         }
