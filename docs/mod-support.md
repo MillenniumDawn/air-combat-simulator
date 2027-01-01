@@ -115,7 +115,7 @@ current defaults.
 ## Import planes from a mod
 
 Click **Import from mod** and choose the mod's folder, the one that holds
-`common` and `history`. The app adds every plane it finds to `planes.txt` and
+`common` and `history`. The app adds the planes it finds to `planes.txt` and
 keeps any design you already saved under the same name. Importing also saves
 any deletions you haven't saved yet.
 
@@ -138,7 +138,8 @@ It reads two kinds of plane:
 The estimate leaves out research bonuses, MIO and design company bonuses, the
 weight and thrust penalty to speed, and doctrines. Compare an imported design
 with its stats in the game's plane designer before relying on it, and correct
-the saved values if they differ.
+the saved values if they differ. The app can't compare a design whose estimated
+speed, agility or defense is zero or less. It leaves those out and names them.
 
 ## Enter plane stats
 
