@@ -10,6 +10,7 @@ namespace AirCombatSimulator.Tests
         private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory();
         private string DefinesPath => Path.Combine(directory.FullName, "defines.txt");
         private string PlanesPath => Path.Combine(directory.FullName, "planes.txt");
+        private string PlaneLockPath => PlanesPath + ".lock";
 
         private DataService OpenService() => new(directory.FullName);
 
@@ -178,10 +179,21 @@ namespace AirCombatSimulator.Tests
             Assert.True(next.CanWrite);
         }
 
+        [Fact]
+        public void AnExistingLockFileDoesNotBlockAnUpdate()
+        {
+            File.WriteAllText(PlaneLockPath, "");
+
+            using var update = OpenService().BeginPlaneUpdate();
+
+            Assert.True(update.CanWrite);
+        }
+
         public void Dispose()
         {
             File.Delete(DefinesPath);
             File.Delete(PlanesPath);
+            File.Delete(PlaneLockPath);
             directory.Delete();
         }
     }
