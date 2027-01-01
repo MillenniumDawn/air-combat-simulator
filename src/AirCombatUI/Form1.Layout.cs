@@ -14,7 +14,7 @@ namespace AirCombatUI
         };
         private readonly WingEditor wingA = new("A", Blue) { Margin = new Padding(20, 18, 8, 16) };
         private readonly WingEditor wingB = new("B", Teal) { Margin = new Padding(8, 18, 20, 16) };
-        private readonly TextBox sorties = new() { Name = "Sorties", AccessibleName = "Sorties", Text = "1", Width = 105 };
+        private readonly Field sorties = new() { Name = "Sorties", AccessibleName = "Sorties", Text = "1", Width = 105 };
         private readonly Button run = CreateButton("Run", "&Run comparison", Blue);
         private readonly Label status = new()
         {
