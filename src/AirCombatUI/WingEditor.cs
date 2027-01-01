@@ -118,12 +118,15 @@ namespace AirCombatUI
         private void LoadDesign(object? sender, EventArgs e)
         {
             if (designs.SelectedIndex <= 0) return;
+            var open = designs.DroppedDown;
             var plane = planes[designs.SelectedIndex - 1];
             name.Text = plane.Name;
             attack.Text = plane.Attack.ToString(CultureInfo.CurrentCulture);
             defense.Text = plane.Defense.ToString(CultureInfo.CurrentCulture);
             speed.Text = plane.Speed.ToString(CultureInfo.CurrentCulture);
             agility.Text = plane.Agility.ToString(CultureInfo.CurrentCulture);
+            // Clearing the results lays out the window, and that closes a list you move through with the keys.
+            if (open) designs.DroppedDown = true;
         }
 
         // The wheel over a closed list would load the next design over the stats typed here. It scrolls
